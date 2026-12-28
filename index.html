@@ -25,7 +25,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Slanted parallelogram unit progress segments matching image_eed3a4.png */
+    /* Slanted parallelogram unit progress segments */
     .unit-slant {
       transform: skewX(-18deg);
       overflow: hidden;
@@ -42,7 +42,7 @@
       display: inline-block;
     }
 
-    /* Flat checklist checkbox matching screenshot */
+    /* Flat checklist checkbox */
     .topic-check {
       appearance: none;
       -webkit-appearance: none;
@@ -60,38 +60,16 @@
     .topic-check:hover {
       border-color: #16a34a;
     }
-    .topic-check[aria-checked="true"],
     .topic-check:checked {
       background-color: var(--green-main);
       border-color: var(--green-main);
     }
-    .topic-check[aria-checked="true"]::before,
     .topic-check:checked::before {
       content: "";
       width: 11px;
       height: 11px;
       background-color: #ffffff;
       clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
-    }
-
-    /* Bookmark / star toggle */
-    .topic-bookmark {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #9ca3af;
-      flex-shrink: 0;
-      transition: color 0.15s ease, background-color 0.15s ease;
-    }
-    .topic-bookmark:hover {
-      background-color: #f5f5f4;
-      color: #d97706;
-    }
-    .topic-bookmark[aria-pressed="true"] {
-      color: #d97706;
     }
 
     /* Smooth accordion */
@@ -120,6 +98,14 @@
     .row-flash {
       animation: rowFlash 1.1s ease-out;
     }
+
+    /* Per-topic YouTube iframe dropdown */
+    .topic-yt-panel {
+      display: none;
+    }
+    .topic-row.is-yt-open .topic-yt-panel {
+      display: block;
+    }
   </style>
 </head>
 <body class="min-h-screen py-5 px-3 sm:py-8 sm:px-6">
@@ -132,14 +118,13 @@
         <span class="text-stone-400">/</span>
         <select
           id="subject-select"
-          onchange="switchSubject(this.value)"
           aria-label="Switch B.Tech subject"
           class="bg-white/90 hover:bg-white border border-stone-300/80 rounded-lg px-2.5 py-1.5 text-xs font-medium text-stone-800 outline-none focus:border-red-600 cursor-pointer"
         ></select>
       </div>
       <button
+        id="reset-progress-btn"
         type="button"
-        onclick="resetSubjectProgress()"
         class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:text-red-700 hover:bg-white/70 transition"
       >
         Reset Progress
@@ -161,7 +146,6 @@
         <button
           id="continue-banner"
           type="button"
-          onclick="continueFromNextTopic()"
           class="w-full text-left rounded-2xl bg-gradient-to-r from-[#dc2626] to-[#b91c1c] hover:from-[#c81e1e] hover:to-[#991b1b] text-white px-5 py-3.5 shadow-sm transition flex items-center justify-between gap-4"
         >
           <div class="min-w-0">
@@ -183,7 +167,6 @@
           <input
             id="search-input"
             type="text"
-            oninput="setSearch(this.value)"
             placeholder="Search a topic"
             class="w-full pl-11 pr-4 py-3 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/10"
           />
@@ -192,15 +175,14 @@
         <!-- Filter pill bar + Open all / Close all -->
         <div class="flex items-center justify-between gap-3 pt-0.5">
           <div class="inline-flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200/70">
-            <button type="button" data-filter="all" onclick="setFilter('all')" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">All</button>
-            <button type="button" data-filter="remaining" onclick="setFilter('remaining')" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Remaining</button>
-            <button type="button" data-filter="completed" onclick="setFilter('completed')" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Completed</button>
+            <button type="button" data-filter="all" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">All</button>
+            <button type="button" data-filter="remaining" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Remaining</button>
+            <button type="button" data-filter="completed" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Completed</button>
           </div>
 
           <button
             id="open-close-all-btn"
             type="button"
-            onclick="toggleOpenCloseAll()"
             class="text-xs sm:text-sm font-semibold text-[#dc2626] hover:text-[#b91c1c] px-2 py-1 transition"
           >
             Open all
@@ -210,12 +192,9 @@
         <!-- Collapsible Unit cards -->
         <div id="units-list" class="space-y-4 pt-1"></div>
 
-        <!-- Simple Notes card -->
-        <div
-          id="subject-notes-card"
-          class="rounded-2xl border border-stone-200/90 bg-white px-5 py-4 text-sm sm:text-base font-bold text-stone-900"
-        >
-          Notes
+        <!-- Minimal Notes card at end of subject -->
+        <div class="rounded-2xl border border-stone-200/90 bg-white px-5 py-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <span class="text-sm font-semibold text-stone-800">Notes</span>
         </div>
 
       </div>
@@ -223,8 +202,11 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'studyvault_simple_tracker_v7';
+    const STORAGE_KEY = 'studyvault_simple_tracker_v10';
     const LEGACY_KEYS = [
+      'studyvault_simple_tracker_v9',
+      'studyvault_simple_tracker_v8',
+      'studyvault_simple_tracker_v7',
       'studyvault_simple_tracker_v6',
       'studyvault_simple_tracker_v5',
       'studyvault_simple_tracker_v4',
@@ -234,7 +216,12 @@
     ];
 
     /**
-     * Default B.Tech subjects (all 5 subjects) with per-subject Google Drive notes metadata.
+     * Har topic ke `youtubeUrls` array mein 1 ya zyada YouTube links manually daalein.
+     * Examples:
+     * youtubeUrls: [
+     *   'https://www.youtube.com/watch?v=VIDEO_ID_1',
+     *   'https://youtu.be/VIDEO_ID_2'
+     * ]
      */
     const DEFAULT_DATA = {
       activeId: 'psqt',
@@ -242,7 +229,6 @@
         {
           id: 'psqt',
           name: 'Probability, Statistics & Queuing Theory',
-          notes: { url: '', label: '' },
           units: [
             {
               id: 'psqt-u1',
@@ -250,14 +236,14 @@
               title: 'Random variables and their distributions',
               open: true,
               topics: [
-                { id: 'ps-1-1', title: 'Introduction to Probability', done: false },
-                { id: 'ps-1-2', title: 'Random variables (discrete and continuous)', done: false },
-                { id: 'ps-1-3', title: 'Probability functions, density and distribution functions', done: false },
-                { id: 'ps-1-4', title: 'Mean and variance', done: false },
-                { id: 'ps-1-5', title: 'Special distributions (Binomial, Hypergeometric, Poisson, Uniform, Exponential and Normal)', done: false },
-                { id: 'ps-1-6', title: 'Chebyshev’s inequality', done: false },
-                { id: 'ps-1-7', title: 'Parameter and statistic', done: false },
-                { id: 'ps-1-8', title: 'Estimation of parameters by maximum Likelihood Estimation method', done: false }
+                { id: 'ps-1-1', title: 'Introduction to Probability', done: false, youtubeUrls: ['https://www.youtube.com/live/uFBGvIWLEzg?si=em8p_eQatMX9BMi7'], },
+                { id: 'ps-1-2', title: 'Random variables (discrete and continuous)', done: false, youtubeUrls: [] },
+                { id: 'ps-1-3', title: 'Probability functions, density and distribution functions', done: false, youtubeUrls: [] },
+                { id: 'ps-1-4', title: 'Mean and variance', done: false, youtubeUrls: [] },
+                { id: 'ps-1-5', title: 'Special distributions (Binomial, Hypergeometric, Poisson, Uniform, Exponential and Normal)', done: false, youtubeUrls: [] },
+                { id: 'ps-1-6', title: 'Chebyshev’s inequality', done: false, youtubeUrls: [] },
+                { id: 'ps-1-7', title: 'Parameter and statistic', done: false, youtubeUrls: [] },
+                { id: 'ps-1-8', title: 'Estimation of parameters by maximum Likelihood Estimation method', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -266,14 +252,14 @@
               title: 'Testing of Hypothesis',
               open: false,
               topics: [
-                { id: 'ps-2-1', title: 'Testing of Hypothesis, Null and alternative hypothesis', done: false },
-                { id: 'ps-2-2', title: 'Level of significance, one-tailed and two-tailed tests', done: false },
-                { id: 'ps-2-3', title: 'Tests for large samples (tests for single mean, difference of means, single proportion, difference of proportions)', done: false },
-                { id: 'ps-2-4', title: 'Tests for small samples (t-test for single mean and difference of means, F-test for comparison of variances)', done: false },
-                { id: 'ps-2-5', title: 'Chi-square test for goodness of fit', done: false },
-                { id: 'ps-2-6', title: 'Analysis of variance (one way classification with the samples of equal and unequal sizes)', done: false },
-                { id: 'ps-2-7', title: 'Karl Pearson coefficient of correlation', done: false },
-                { id: 'ps-2-8', title: 'Lines of regression', done: false }
+                { id: 'ps-2-1', title: 'Testing of Hypothesis, Null and alternative hypothesis', done: false, youtubeUrls: [] },
+                { id: 'ps-2-2', title: 'Level of significance, one-tailed and two-tailed tests', done: false, youtubeUrls: [] },
+                { id: 'ps-2-3', title: 'Tests for large samples (tests for single mean, difference of means, single proportion, difference of proportions)', done: false, youtubeUrls: [] },
+                { id: 'ps-2-4', title: 'Tests for small samples (t-test for single mean and difference of means, F-test for comparison of variances)', done: false, youtubeUrls: [] },
+                { id: 'ps-2-5', title: 'Chi-square test for goodness of fit', done: false, youtubeUrls: [] },
+                { id: 'ps-2-6', title: 'Analysis of variance (one way classification with the samples of equal and unequal sizes)', done: false, youtubeUrls: [] },
+                { id: 'ps-2-7', title: 'Karl Pearson coefficient of correlation', done: false, youtubeUrls: [] },
+                { id: 'ps-2-8', title: 'Lines of regression', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -282,10 +268,10 @@
               title: 'Queuing theory',
               open: false,
               topics: [
-                { id: 'ps-3-1', title: 'Concepts, applicability, classification', done: false },
-                { id: 'ps-3-2', title: 'Birth and death process, Poisson queues', done: false },
-                { id: 'ps-3-3', title: 'Characteristics of queuing models - single server (with finite and infinite capacities) model', done: false },
-                { id: 'ps-3-4', title: 'Multiple server (with infinite capacity only) model', done: false }
+                { id: 'ps-3-1', title: 'Concepts, applicability, classification', done: false, youtubeUrls: [] },
+                { id: 'ps-3-2', title: 'Birth and death process, Poisson queues', done: false, youtubeUrls: [] },
+                { id: 'ps-3-3', title: 'Characteristics of queuing models - single server (with finite and infinite capacities) model', done: false, youtubeUrls: [] },
+                { id: 'ps-3-4', title: 'Multiple server (with infinite capacity only) model', done: false, youtubeUrls: [] }
               ]
             }
           ]
@@ -293,7 +279,6 @@
         {
           id: 'ss',
           name: 'Signals & Systems',
-          notes: { url: '', label: '' },
           units: [
             {
               id: 'ss-u1',
@@ -301,13 +286,13 @@
               title: 'Introduction to Signals & LTI Systems',
               open: true,
               topics: [
-                { id: 'ss-1-1', title: 'Introduction: Integrated approach for continuous and discrete-time cases', done: false },
-                { id: 'ss-1-2', title: 'Classification of signals: Continuous/Discrete time, Even/Odd, Periodic/Nonperiodic', done: false },
-                { id: 'ss-1-3', title: 'Deterministic/Random signals and Energy/Power signals', done: false },
-                { id: 'ss-1-4', title: 'Basic operations on signals and Basic (Continuous/Discrete) signals', done: false },
-                { id: 'ss-1-5', title: 'Systems (Continuous/Discrete): Representation and Classification (Linear/Nonlinear, Causal/Noncausal)', done: false },
-                { id: 'ss-1-6', title: 'Time invariant/Time variant, with/without memory, BIBO stability, Feedback system', done: false },
-                { id: 'ss-1-7', title: 'LTI system – Response of LTI system, Convolution, Properties (Continuous/Discrete)', done: false }
+                { id: 'ss-1-1', title: 'Introduction: Integrated approach for continuous and discrete-time cases', done: false, youtubeUrls: [] },
+                { id: 'ss-1-2', title: 'Classification of signals: Continuous/Discrete time, Even/Odd, Periodic/Nonperiodic', done: false, youtubeUrls: [] },
+                { id: 'ss-1-3', title: 'Deterministic/Random signals and Energy/Power signals', done: false, youtubeUrls: [] },
+                { id: 'ss-1-4', title: 'Basic operations on signals and Basic (Continuous/Discrete) signals', done: false, youtubeUrls: [] },
+                { id: 'ss-1-5', title: 'Systems (Continuous/Discrete): Representation and Classification (Linear/Nonlinear, Causal/Noncausal)', done: false, youtubeUrls: [] },
+                { id: 'ss-1-6', title: 'Time invariant/Time variant, with/without memory, BIBO stability, Feedback system', done: false, youtubeUrls: [] },
+                { id: 'ss-1-7', title: 'LTI system – Response of LTI system, Convolution, Properties (Continuous/Discrete)', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -316,10 +301,10 @@
               title: 'Fourier & Laplace Transform Analysis',
               open: false,
               topics: [
-                { id: 'ss-2-1', title: 'Review of Fourier series and Fourier Transforms - Applications - Case Study', done: false },
-                { id: 'ss-2-2', title: 'Discrete Time Fourier Transform (DTFT) and its properties', done: false },
-                { id: 'ss-2-3', title: 'Laplace Transform analysis of systems: ROC, Inverse LT', done: false },
-                { id: 'ss-2-4', title: 'Unilateral Laplace Transform and solving differential equation with initial conditions', done: false }
+                { id: 'ss-2-1', title: 'Review of Fourier series and Fourier Transforms - Applications - Case Study', done: false, youtubeUrls: [] },
+                { id: 'ss-2-2', title: 'Discrete Time Fourier Transform (DTFT) and its properties', done: false, youtubeUrls: [] },
+                { id: 'ss-2-3', title: 'Laplace Transform analysis of systems: ROC, Inverse LT', done: false, youtubeUrls: [] },
+                { id: 'ss-2-4', title: 'Unilateral Laplace Transform and solving differential equation with initial conditions', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -328,11 +313,11 @@
               title: 'Sampling & Z-Transform',
               open: false,
               topics: [
-                { id: 'ss-3-1', title: 'Sampling: Sampling theorem, Reconstruction of signal, Aliasing', done: false },
-                { id: 'ss-3-2', title: 'Sampling of discrete time signals', done: false },
-                { id: 'ss-3-3', title: 'z-Transform: Definition, ROC, Inverse z-Transform, Properties', done: false },
-                { id: 'ss-3-4', title: 'Transform analysis of LTI Systems', done: false },
-                { id: 'ss-3-5', title: 'Interrelationship amongst different representations and Transforms', done: false }
+                { id: 'ss-3-1', title: 'Sampling: Sampling theorem, Reconstruction of signal, Aliasing', done: false, youtubeUrls: [] },
+                { id: 'ss-3-2', title: 'Sampling of discrete time signals', done: false, youtubeUrls: [] },
+                { id: 'ss-3-3', title: 'z-Transform: Definition, ROC, Inverse z-Transform, Properties', done: false, youtubeUrls: [] },
+                { id: 'ss-3-4', title: 'Transform analysis of LTI Systems', done: false, youtubeUrls: [] },
+                { id: 'ss-3-5', title: 'Interrelationship amongst different representations and Transforms', done: false, youtubeUrls: [] }
               ]
             }
           ]
@@ -340,7 +325,6 @@
         {
           id: 'psys',
           name: 'Power System',
-          notes: { url: '', label: '' },
           units: [
             {
               id: 'psys-u1',
@@ -348,12 +332,12 @@
               title: 'Electrical Design of Overhead Line',
               open: true,
               topics: [
-                { id: 'py-1-1', title: 'Constants of a Transmission line', done: false },
-                { id: 'py-1-2', title: 'Resistance of a Transmission Line', done: false },
-                { id: 'py-1-3', title: 'Skin Effect', done: false },
-                { id: 'py-1-4', title: 'Proximity effect', done: false },
-                { id: 'py-1-5', title: 'Calculation of inductance and capacitance of single phase, three phase, single circuit and double circuit transmission lines', done: false },
-                { id: 'py-1-6', title: 'Bundled conductors', done: false }
+                { id: 'py-1-1', title: 'Constants of a Transmission line', done: false, youtubeUrls: [] },
+                { id: 'py-1-2', title: 'Resistance of a Transmission Line', done: false, youtubeUrls: [] },
+                { id: 'py-1-3', title: 'Skin Effect', done: false, youtubeUrls: [] },
+                { id: 'py-1-4', title: 'Proximity effect', done: false, youtubeUrls: [] },
+                { id: 'py-1-5', title: 'Calculation of inductance and capacitance of single phase, three phase, single circuit and double circuit transmission lines', done: false, youtubeUrls: [] },
+                { id: 'py-1-6', title: 'Bundled conductors', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -362,15 +346,15 @@
               title: 'Performance of Lines',
               open: false,
               topics: [
-                { id: 'py-2-1', title: 'Representation of lines, short transmission lines', done: false },
-                { id: 'py-2-2', title: 'Medium length lines, nominal T and PI-representations', done: false },
-                { id: 'py-2-3', title: 'Long transmission lines and equivalent circuit representation', done: false },
-                { id: 'py-2-4', title: 'A, B, C, D constants', done: false },
-                { id: 'py-2-5', title: 'Ferranti Effect', done: false },
-                { id: 'py-2-6', title: 'Power flow through a transmission line', done: false },
-                { id: 'py-2-7', title: 'Receiving end power circle diagram', done: false },
-                { id: 'py-2-8', title: 'Corona, calculation of potential gradient, corona loss', done: false },
-                { id: 'py-2-9', title: 'Factors affecting corona and Methods of reducing corona', done: false }
+                { id: 'py-2-1', title: 'Representation of lines, short transmission lines', done: false, youtubeUrls: [] },
+                { id: 'py-2-2', title: 'Medium length lines, nominal T and PI-representations', done: false, youtubeUrls: [] },
+                { id: 'py-2-3', title: 'Long transmission lines and equivalent circuit representation', done: false, youtubeUrls: [] },
+                { id: 'py-2-4', title: 'A, B, C, D constants', done: false, youtubeUrls: [] },
+                { id: 'py-2-5', title: 'Ferranti Effect', done: false, youtubeUrls: [] },
+                { id: 'py-2-6', title: 'Power flow through a transmission line', done: false, youtubeUrls: [] },
+                { id: 'py-2-7', title: 'Receiving end power circle diagram', done: false, youtubeUrls: [] },
+                { id: 'py-2-8', title: 'Corona, calculation of potential gradient, corona loss', done: false, youtubeUrls: [] },
+                { id: 'py-2-9', title: 'Factors affecting corona and Methods of reducing corona', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -379,13 +363,13 @@
               title: 'Travelling Waves on Transmission Lines',
               open: false,
               topics: [
-                { id: 'py-3-1', title: 'Production of traveling waves', done: false },
-                { id: 'py-3-2', title: 'Open circuited line and short circuited line', done: false },
-                { id: 'py-3-3', title: 'Line terminated through a resistance', done: false },
-                { id: 'py-3-4', title: 'Line connected to a cable', done: false },
-                { id: 'py-3-5', title: 'Reflection and refraction at T-junction', done: false },
-                { id: 'py-3-6', title: 'Line terminated through a capacitance and capacitor connection at a T-junction', done: false },
-                { id: 'py-3-7', title: 'Attenuation of travelling waves', done: false }
+                { id: 'py-3-1', title: 'Production of traveling waves', done: false, youtubeUrls: [] },
+                { id: 'py-3-2', title: 'Open circuited line and short circuited line', done: false, youtubeUrls: [] },
+                { id: 'py-3-3', title: 'Line terminated through a resistance', done: false, youtubeUrls: [] },
+                { id: 'py-3-4', title: 'Line connected to a cable', done: false, youtubeUrls: [] },
+                { id: 'py-3-5', title: 'Reflection and refraction at T-junction', done: false, youtubeUrls: [] },
+                { id: 'py-3-6', title: 'Line terminated through a capacitance and capacitor connection at a T-junction', done: false, youtubeUrls: [] },
+                { id: 'py-3-7', title: 'Attenuation of travelling waves', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -394,11 +378,11 @@
               title: 'Compensation in Power Systems',
               open: false,
               topics: [
-                { id: 'py-4-1', title: 'Introduction - Concepts of Load compensation', done: false },
-                { id: 'py-4-2', title: 'Loadability characteristics of overhead lines', done: false },
-                { id: 'py-4-3', title: 'Uncompensated transmission line and Symmetrical line', done: false },
-                { id: 'py-4-4', title: 'Radial line with asynchronous load', done: false },
-                { id: 'py-4-5', title: 'Compensation of lines', done: false }
+                { id: 'py-4-1', title: 'Introduction - Concepts of Load compensation', done: false, youtubeUrls: [] },
+                { id: 'py-4-2', title: 'Loadability characteristics of overhead lines', done: false, youtubeUrls: [] },
+                { id: 'py-4-3', title: 'Uncompensated transmission line and Symmetrical line', done: false, youtubeUrls: [] },
+                { id: 'py-4-4', title: 'Radial line with asynchronous load', done: false, youtubeUrls: [] },
+                { id: 'py-4-5', title: 'Compensation of lines', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -407,11 +391,11 @@
               title: 'Economics of Generation',
               open: false,
               topics: [
-                { id: 'py-5-1', title: 'Introduction, definitions of connected load, maximum demand, demand factor, load factor, diversity factor', done: false },
-                { id: 'py-5-2', title: 'Load duration curve, number and size of generator units', done: false },
-                { id: 'py-5-3', title: 'Base load and peak load plants', done: false },
-                { id: 'py-5-4', title: 'Cost of electrical energy - fixed cost, running cost', done: false },
-                { id: 'py-5-5', title: 'Tariff on charge to customer', done: false }
+                { id: 'py-5-1', title: 'Introduction, definitions of connected load, maximum demand, demand factor, load factor, diversity factor', done: false, youtubeUrls: [] },
+                { id: 'py-5-2', title: 'Load duration curve, number and size of generator units', done: false, youtubeUrls: [] },
+                { id: 'py-5-3', title: 'Base load and peak load plants', done: false, youtubeUrls: [] },
+                { id: 'py-5-4', title: 'Cost of electrical energy - fixed cost, running cost', done: false, youtubeUrls: [] },
+                { id: 'py-5-5', title: 'Tariff on charge to customer', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -420,10 +404,10 @@
               title: 'AC Distribution',
               open: false,
               topics: [
-                { id: 'py-6-1', title: 'Introduction, AC distribution', done: false },
-                { id: 'py-6-2', title: 'Single phase, 3-phase, 3 phase 4 wire system', done: false },
-                { id: 'py-6-3', title: 'Bus bar arrangement', done: false },
-                { id: 'py-6-4', title: 'Selection of site and layout of substation', done: false }
+                { id: 'py-6-1', title: 'Introduction, AC distribution', done: false, youtubeUrls: [] },
+                { id: 'py-6-2', title: 'Single phase, 3-phase, 3 phase 4 wire system', done: false, youtubeUrls: [] },
+                { id: 'py-6-3', title: 'Bus bar arrangement', done: false, youtubeUrls: [] },
+                { id: 'py-6-4', title: 'Selection of site and layout of substation', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -432,10 +416,10 @@
               title: 'Overhead Line Insulators',
               open: false,
               topics: [
-                { id: 'py-7-1', title: 'Introduction, types of insulators', done: false },
-                { id: 'py-7-2', title: 'Potential distribution over a string of suspension insulators', done: false },
-                { id: 'py-7-3', title: 'Methods of equalizing the potential', done: false },
-                { id: 'py-7-4', title: 'Testing of insulators', done: false }
+                { id: 'py-7-1', title: 'Introduction, types of insulators', done: false, youtubeUrls: [] },
+                { id: 'py-7-2', title: 'Potential distribution over a string of suspension insulators', done: false, youtubeUrls: [] },
+                { id: 'py-7-3', title: 'Methods of equalizing the potential', done: false, youtubeUrls: [] },
+                { id: 'py-7-4', title: 'Testing of insulators', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -444,11 +428,11 @@
               title: 'Insulated Cables',
               open: false,
               topics: [
-                { id: 'py-8-1', title: 'Introduction, need for insulation, insulating materials', done: false },
-                { id: 'py-8-2', title: 'Extra high voltage cables', done: false },
-                { id: 'py-8-3', title: 'Grading of cables and insulation resistance of a cable', done: false },
-                { id: 'py-8-4', title: 'Capacitance of a single core and three core cables', done: false },
-                { id: 'py-8-5', title: 'Overhead lines versus underground cables, types of cables', done: false }
+                { id: 'py-8-1', title: 'Introduction, need for insulation, insulating materials', done: false, youtubeUrls: [] },
+                { id: 'py-8-2', title: 'Extra high voltage cables', done: false, youtubeUrls: [] },
+                { id: 'py-8-3', title: 'Grading of cables and insulation resistance of a cable', done: false, youtubeUrls: [] },
+                { id: 'py-8-4', title: 'Capacitance of a single core and three core cables', done: false, youtubeUrls: [] },
+                { id: 'py-8-5', title: 'Overhead lines versus underground cables, types of cables', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -457,10 +441,10 @@
               title: 'Transmission Line Sag Calculation',
               open: false,
               topics: [
-                { id: 'py-9-1', title: 'The catenary curve', done: false },
-                { id: 'py-9-2', title: 'Sag tension calculations', done: false },
-                { id: 'py-9-3', title: 'Supports at different levels', done: false },
-                { id: 'py-9-4', title: 'Stringing Chart', done: false }
+                { id: 'py-9-1', title: 'The catenary curve', done: false, youtubeUrls: [] },
+                { id: 'py-9-2', title: 'Sag tension calculations', done: false, youtubeUrls: [] },
+                { id: 'py-9-3', title: 'Supports at different levels', done: false, youtubeUrls: [] },
+                { id: 'py-9-4', title: 'Stringing Chart', done: false, youtubeUrls: [] }
               ]
             }
           ]
@@ -468,7 +452,6 @@
         {
           id: 'nt',
           name: 'Network Theory',
-          notes: { url: '', label: '' },
           units: [
             {
               id: 'nt-m1',
@@ -476,12 +459,12 @@
               title: 'Module I: Transients, Theorems & Laplace Analysis (10 Lectures)',
               open: true,
               topics: [
-                { id: 'nt-1-1', title: 'Introduction to Linear Time Invariant (LTI) elements', done: false },
-                { id: 'nt-1-2', title: 'Behaviour of R, L & C at t=0+ and t=∞, Concept of t=0-, 0 & 0+', done: false },
-                { id: 'nt-1-3', title: 'Analysis of zero input, zero state response and complete response of transient behaviour of R-L, R-C and R-L-C', done: false },
-                { id: 'nt-1-4', title: 'Tellegen’s Theorem, Millman’s Theorem and reciprocity theorem', done: false },
-                { id: 'nt-1-5', title: 'Introduction to Laplace transform (LT), poles, zeros and transfer functions', done: false },
-                { id: 'nt-1-6', title: 'Analysis of circuits subjected to periodic and aperiodic excitations using Laplace transforms', done: false }
+                { id: 'nt-1-1', title: 'Introduction to Linear Time Invariant (LTI) elements', done: false, youtubeUrls: [] },
+                { id: 'nt-1-2', title: 'Behaviour of R, L & C at t=0+ and t=∞, Concept of t=0-, 0 & 0+', done: false, youtubeUrls: [] },
+                { id: 'nt-1-3', title: 'Analysis of zero input, zero state response and complete response of transient behaviour of R-L, R-C and R-L-C', done: false, youtubeUrls: [] },
+                { id: 'nt-1-4', title: 'Tellegen’s Theorem, Millman’s Theorem and reciprocity theorem', done: false, youtubeUrls: [] },
+                { id: 'nt-1-5', title: 'Introduction to Laplace transform (LT), poles, zeros and transfer functions', done: false, youtubeUrls: [] },
+                { id: 'nt-1-6', title: 'Analysis of circuits subjected to periodic and aperiodic excitations using Laplace transforms', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -490,11 +473,11 @@
               title: 'Module II: Resonance & Coupled Circuits (5 Lectures)',
               open: false,
               topics: [
-                { id: 'nt-2-1', title: 'Resonance: Series resonance circuit, Effect of Q on bandwidth and selectivity', done: false },
-                { id: 'nt-2-2', title: 'Relation between bandwidth and Q, Resonance curve with the variation of L and C', done: false },
-                { id: 'nt-2-3', title: 'Parallel resonant circuit', done: false },
-                { id: 'nt-2-4', title: 'Mutual coupled circuits, Dot Convention in coupled circuits, Equivalent inductance', done: false },
-                { id: 'nt-2-5', title: 'Analysis of Mutual coupled circuits', done: false }
+                { id: 'nt-2-1', title: 'Resonance: Series resonance circuit, Effect of Q on bandwidth and selectivity', done: false, youtubeUrls: [] },
+                { id: 'nt-2-2', title: 'Relation between bandwidth and Q, Resonance curve with the variation of L and C', done: false, youtubeUrls: [] },
+                { id: 'nt-2-3', title: 'Parallel resonant circuit', done: false, youtubeUrls: [] },
+                { id: 'nt-2-4', title: 'Mutual coupled circuits, Dot Convention in coupled circuits, Equivalent inductance', done: false, youtubeUrls: [] },
+                { id: 'nt-2-5', title: 'Analysis of Mutual coupled circuits', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -503,8 +486,8 @@
               title: 'Module III: Graph Theory (5 Lectures)',
               open: false,
               topics: [
-                { id: 'nt-3-1', title: 'Graph Theory: Definition of terms', done: false },
-                { id: 'nt-3-2', title: 'Matrices associated with graphs: incidence, reduced incidence, fundamental cut-set and fundamental tie-set matrix', done: false }
+                { id: 'nt-3-1', title: 'Graph Theory: Definition of terms', done: false, youtubeUrls: [] },
+                { id: 'nt-3-2', title: 'Matrices associated with graphs: incidence, reduced incidence, fundamental cut-set and fundamental tie-set matrix', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -513,10 +496,10 @@
               title: 'Module IV: Network Functions & Two Port Networks (10 Lectures)',
               open: false,
               topics: [
-                { id: 'nt-4-1', title: 'Definition of Network Function, Driving point impedance, Driving point admittance', done: false },
-                { id: 'nt-4-2', title: 'Transfer impedance and admittance, Voltage and current transfer ratio, Concept of poles and zeros', done: false },
-                { id: 'nt-4-3', title: 'Two Port Networks: Impedance, admittance, transmission and hybrid parameters', done: false },
-                { id: 'nt-4-4', title: 'Interconnections of two port networks: Series, Parallel, Cascade, Series-parallel, Parallel-series', done: false }
+                { id: 'nt-4-1', title: 'Definition of Network Function, Driving point impedance, Driving point admittance', done: false, youtubeUrls: [] },
+                { id: 'nt-4-2', title: 'Transfer impedance and admittance, Voltage and current transfer ratio, Concept of poles and zeros', done: false, youtubeUrls: [] },
+                { id: 'nt-4-3', title: 'Two Port Networks: Impedance, admittance, transmission and hybrid parameters', done: false, youtubeUrls: [] },
+                { id: 'nt-4-4', title: 'Interconnections of two port networks: Series, Parallel, Cascade, Series-parallel, Parallel-series', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -525,11 +508,11 @@
               title: 'Module V: Network Synthesis',
               open: false,
               topics: [
-                { id: 'nt-5-1', title: 'Hurwitz polynomial, its properties and Test, Positive real functions', done: false },
-                { id: 'nt-5-2', title: 'Driving point immittances of L-C Network', done: false },
-                { id: 'nt-5-3', title: 'Synthesis of L-C Network using Foster-I, Foster-II, Cauer-I and Cauer-II forms', done: false },
-                { id: 'nt-5-4', title: 'Driving point impedance and admittance of R-L and R-C Network', done: false },
-                { id: 'nt-5-5', title: 'Synthesis of R-L and R-C Networks using Foster-I, Foster-II, Cauer-I & Cauer-II forms', done: false }
+                { id: 'nt-5-1', title: 'Hurwitz polynomial, its properties and Test, Positive real functions', done: false, youtubeUrls: [] },
+                { id: 'nt-5-2', title: 'Driving point immittances of L-C Network', done: false, youtubeUrls: [] },
+                { id: 'nt-5-3', title: 'Synthesis of L-C Network using Foster-I, Foster-II, Cauer-I and Cauer-II forms', done: false, youtubeUrls: [] },
+                { id: 'nt-5-4', title: 'Driving point impedance and admittance of R-L and R-C Network', done: false, youtubeUrls: [] },
+                { id: 'nt-5-5', title: 'Synthesis of R-L and R-C Networks using Foster-I, Foster-II, Cauer-I & Cauer-II forms', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -538,9 +521,9 @@
               title: 'Module VI: Filters (6 Lectures)',
               open: false,
               topics: [
-                { id: 'nt-6-1', title: 'Introduction and Classifications of filters and its uses', done: false },
-                { id: 'nt-6-2', title: 'Design of prototype Constant k and m-derived low pass filter', done: false },
-                { id: 'nt-6-3', title: 'High pass filter, band pass filter and band stop filter', done: false }
+                { id: 'nt-6-1', title: 'Introduction and Classifications of filters and its uses', done: false, youtubeUrls: [] },
+                { id: 'nt-6-2', title: 'Design of prototype Constant k and m-derived low pass filter', done: false, youtubeUrls: [] },
+                { id: 'nt-6-3', title: 'High pass filter, band pass filter and band stop filter', done: false, youtubeUrls: [] }
               ]
             }
           ]
@@ -548,7 +531,6 @@
         {
           id: 'dsapy',
           name: 'DSA with Python',
-          notes: { url: '', label: '' },
           units: [
             {
               id: 'dsapy-u1',
@@ -556,22 +538,22 @@
               title: 'Part I: Data Structures',
               open: true,
               topics: [
-                { id: 'dp-1-1', title: 'Introduction to Data Structures, Asymptotic Notations, Linear and Nonlinear Data Structures', done: false },
-                { id: 'dp-1-2', title: 'Stack Data Structure and its Applications', done: false },
-                { id: 'dp-1-3', title: 'Queue Data Structure and its Applications', done: false },
-                { id: 'dp-1-4', title: 'Singly, Doubly and Circular Linked Lists', done: false },
-                { id: 'dp-1-5', title: 'Trees and tree traversals', done: false },
-                { id: 'dp-1-6', title: 'Binary Search Tree and its Operations', done: false },
-                { id: 'dp-1-7', title: 'Heap Data Structure, Priority Queue, Height Balanced Trees', done: false },
-                { id: 'dp-1-8', title: 'Direct Addressing; Introduction to Hashing', done: false },
-                { id: 'dp-1-9', title: 'Lower Bound for Comparison based Sorting Algorithms', done: false },
-                { id: 'dp-1-10', title: 'Insertion Sort, Merge Sort, Quick Sort, Heap Sort, Counting Sort, Radix Sort', done: false },
-                { id: 'dp-1-11', title: 'Disjoint Sets', done: false },
-                { id: 'dp-1-12', title: 'Introduction to Graphs and Representation of Graphs', done: false },
-                { id: 'dp-1-13', title: 'Depth First Search (DFS), Breadth First Search (BFS), Applications of BFS and DFS', done: false },
-                { id: 'dp-1-14', title: 'Prim’s Algorithm & Kruskal’s Algorithm for Minimum Spanning Tree (MST)', done: false },
-                { id: 'dp-1-15', title: 'Dijkstra’s Algorithm for Single Source Shortest Paths', done: false },
-                { id: 'dp-1-16', title: 'Floyd-Warshall Algorithm for All-Pairs Shortest Path Problem', done: false }
+                { id: 'dp-1-1', title: 'Introduction to Data Structures, Asymptotic Notations, Linear and Nonlinear Data Structures', done: false, youtubeUrls: [] },
+                { id: 'dp-1-2', title: 'Stack Data Structure and its Applications', done: false, youtubeUrls: [] },
+                { id: 'dp-1-3', title: 'Queue Data Structure and its Applications', done: false, youtubeUrls: [] },
+                { id: 'dp-1-4', title: 'Singly, Doubly and Circular Linked Lists', done: false, youtubeUrls: [] },
+                { id: 'dp-1-5', title: 'Trees and tree traversals', done: false, youtubeUrls: [] },
+                { id: 'dp-1-6', title: 'Binary Search Tree and its Operations', done: false, youtubeUrls: [] },
+                { id: 'dp-1-7', title: 'Heap Data Structure, Priority Queue, Height Balanced Trees', done: false, youtubeUrls: [] },
+                { id: 'dp-1-8', title: 'Direct Addressing; Introduction to Hashing', done: false, youtubeUrls: [] },
+                { id: 'dp-1-9', title: 'Lower Bound for Comparison based Sorting Algorithms', done: false, youtubeUrls: [] },
+                { id: 'dp-1-10', title: 'Insertion Sort, Merge Sort, Quick Sort, Heap Sort, Counting Sort, Radix Sort', done: false, youtubeUrls: [] },
+                { id: 'dp-1-11', title: 'Disjoint Sets', done: false, youtubeUrls: [] },
+                { id: 'dp-1-12', title: 'Introduction to Graphs and Representation of Graphs', done: false, youtubeUrls: [] },
+                { id: 'dp-1-13', title: 'Depth First Search (DFS), Breadth First Search (BFS), Applications of BFS and DFS', done: false, youtubeUrls: [] },
+                { id: 'dp-1-14', title: 'Prim’s Algorithm & Kruskal’s Algorithm for Minimum Spanning Tree (MST)', done: false, youtubeUrls: [] },
+                { id: 'dp-1-15', title: 'Dijkstra’s Algorithm for Single Source Shortest Paths', done: false, youtubeUrls: [] },
+                { id: 'dp-1-16', title: 'Floyd-Warshall Algorithm for All-Pairs Shortest Path Problem', done: false, youtubeUrls: [] }
               ]
             },
             {
@@ -580,19 +562,19 @@
               title: 'Part II: Python Program',
               open: false,
               topics: [
-                { id: 'dp-2-1', title: 'Data types, variables, assignments, immutable variables, numerical types, arithmetic operators and expressions', done: false },
-                { id: 'dp-2-2', title: 'Comments and understanding error messages', done: false },
-                { id: 'dp-2-3', title: 'Conditions, Boolean logic, logical operators, ranges', done: false },
-                { id: 'dp-2-4', title: 'Control statements: if-else, loops (for, while), short-circuit (lazy) evaluation', done: false },
-                { id: 'dp-2-5', title: 'Strings and text files; manipulating files and directories, OS and SYS modules', done: false },
-                { id: 'dp-2-6', title: 'Reading/writing text and numbers from/to a file; formatted files (csv or tab-separated)', done: false },
-                { id: 'dp-2-7', title: 'String manipulations: subscript operator, indexing, slicing a string', done: false },
-                { id: 'dp-2-8', title: 'Strings and number system: converting strings to numbers and vice versa (Binary, octal, hexadecimal)', done: false },
-                { id: 'dp-2-9', title: 'Lists, tuples, and dictionaries; basic list operators, replacing, inserting, removing, searching and sorting lists', done: false },
-                { id: 'dp-2-10', title: 'Dictionary literals, adding and removing keys, accessing and replacing values, traversing dictionaries', done: false },
-                { id: 'dp-2-11', title: 'Design with functions: hiding redundancy, complexity; arguments and return values, formal vs actual, named arguments', done: false },
-                { id: 'dp-2-12', title: 'Program structure and design; Recursive functions', done: false },
-                { id: 'dp-2-13', title: 'Introduction to classes and OOP', done: false }
+                { id: 'dp-2-1', title: 'Data types, variables, assignments, immutable variables, numerical types, arithmetic operators and expressions', done: false, youtubeUrls: [] },
+                { id: 'dp-2-2', title: 'Comments and understanding error messages', done: false, youtubeUrls: [] },
+                { id: 'dp-2-3', title: 'Conditions, Boolean logic, logical operators, ranges', done: false, youtubeUrls: [] },
+                { id: 'dp-2-4', title: 'Control statements: if-else, loops (for, while), short-circuit (lazy) evaluation', done: false, youtubeUrls: [] },
+                { id: 'dp-2-5', title: 'Strings and text files; manipulating files and directories, OS and SYS modules', done: false, youtubeUrls: [] },
+                { id: 'dp-2-6', title: 'Reading/writing text and numbers from/to a file; formatted files (csv or tab-separated)', done: false, youtubeUrls: [] },
+                { id: 'dp-2-7', title: 'String manipulations: subscript operator, indexing, slicing a string', done: false, youtubeUrls: [] },
+                { id: 'dp-2-8', title: 'Strings and number system: converting strings to numbers and vice versa (Binary, octal, hexadecimal)', done: false, youtubeUrls: [] },
+                { id: 'dp-2-9', title: 'Lists, tuples, and dictionaries; basic list operators, replacing, inserting, removing, searching and sorting lists', done: false, youtubeUrls: [] },
+                { id: 'dp-2-10', title: 'Dictionary literals, adding and removing keys, accessing and replacing values, traversing dictionaries', done: false, youtubeUrls: [] },
+                { id: 'dp-2-11', title: 'Design with functions: hiding redundancy, complexity; arguments and return values, formal vs actual, named arguments', done: false, youtubeUrls: [] },
+                { id: 'dp-2-12', title: 'Program structure and design; Recursive functions', done: false, youtubeUrls: [] },
+                { id: 'dp-2-13', title: 'Introduction to classes and OOP', done: false, youtubeUrls: [] }
               ]
             }
           ]
@@ -600,54 +582,85 @@
       ]
     };
 
-    let state = loadState();
-    let filterMode = 'all'; // 'all' | 'remaining' | 'completed'
-    let searchQuery = '';
+    function extractUrls(topic, defTopic) {
+      const list = [];
+      if (Array.isArray(topic?.youtubeUrls)) {
+        topic.youtubeUrls.forEach(u => {
+          if (typeof u === 'string' && u.trim()) list.push(u.trim());
+        });
+      }
+      if (!list.length && typeof topic?.youtubeUrl === 'string' && topic.youtubeUrl.trim()) {
+        list.push(topic.youtubeUrl.trim());
+      }
+      if (!list.length && Array.isArray(defTopic?.youtubeUrls)) {
+        defTopic.youtubeUrls.forEach(u => {
+          if (typeof u === 'string' && u.trim()) list.push(u.trim());
+        });
+      }
+      return list;
+    }
 
     function normalizeSubjects(subjects) {
       const defaultMap = new Map(DEFAULT_DATA.subjects.map(s => [s.id, s]));
       const merged = subjects.map(subj => {
         const fallback = defaultMap.get(subj.id);
-        return {
-          ...subj,
-          units: Array.isArray(subj.units) ? subj.units : (fallback ? JSON.parse(JSON.stringify(fallback.units)) : [])
-        };
+        const rawUnits = Array.isArray(subj.units)
+          ? subj.units
+          : (fallback ? JSON.parse(JSON.stringify(fallback.units)) : []);
+        const fallbackTopicMap = new Map();
+        if (fallback) {
+          fallback.units.forEach(u => u.topics.forEach(t => fallbackTopicMap.set(t.id, t)));
+        }
+        const units = rawUnits.map(unit => ({
+          ...unit,
+          topics: Array.isArray(unit.topics)
+            ? unit.topics.map(topic => ({
+                ...topic,
+                done: Boolean(topic.done),
+                youtubeUrls: extractUrls(topic, fallbackTopicMap.get(topic.id))
+              }))
+            : []
+        }));
+        return { ...subj, units };
       });
-
       DEFAULT_DATA.subjects.forEach(defSubj => {
         if (!merged.some(s => s.id === defSubj.id)) {
           merged.push(JSON.parse(JSON.stringify(defSubj)));
         }
       });
-
       return merged;
     }
 
     function loadState() {
-      try {
-        const keysToCheck = [STORAGE_KEY, ...LEGACY_KEYS];
-        for (const key of keysToCheck) {
+      const keysToTry = [STORAGE_KEY, ...LEGACY_KEYS];
+      for (const key of keysToTry) {
+        try {
           const raw = localStorage.getItem(key);
           if (!raw) continue;
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.subjects) && parsed.subjects.length) {
-            const migrated = {
+            const normalized = {
               activeId: parsed.activeId || DEFAULT_DATA.activeId,
               subjects: normalizeSubjects(parsed.subjects)
             };
             if (key !== STORAGE_KEY) {
               try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
               } catch (_) {}
             }
-            return migrated;
+            return normalized;
           }
+        } catch (err) {
+          console.warn('Failed to load saved syllabus state from', key, err);
         }
-      } catch (err) {
-        console.warn('Failed to load saved syllabus state:', err);
       }
       return JSON.parse(JSON.stringify(DEFAULT_DATA));
     }
+
+    let state = loadState();
+    let filterMode = 'all';
+    let searchQuery = '';
+    const openTopicPanels = new Set();
 
     function saveState() {
       try {
@@ -685,6 +698,45 @@
       topic.done = !topic.done;
       saveState();
       render();
+    }
+
+    function toggleTopicYoutubePanel(topicId) {
+      if (!topicId) return;
+      if (openTopicPanels.has(topicId)) {
+        openTopicPanels.delete(topicId);
+      } else {
+        openTopicPanels.add(topicId);
+      }
+      render();
+    }
+
+    function getYoutubeEmbedUrl(rawUrl) {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return '';
+      const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+      try {
+        const parsed = new URL(withScheme);
+        const host = parsed.hostname.toLowerCase();
+        let videoId = '';
+
+        if (host === 'youtu.be') {
+          videoId = parsed.pathname.split('/').filter(Boolean)[0] || '';
+        } else if (host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtube-nocookie.com') {
+          if (parsed.pathname === '/watch') {
+            videoId = parsed.searchParams.get('v') || '';
+          } else {
+            const parts = parsed.pathname.split('/').filter(Boolean);
+            if (parts[0] === 'embed' || parts[0] === 'shorts' || parts[0] === 'live') {
+              videoId = parts[1] || '';
+            }
+          }
+        }
+
+        if (/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
+          return `https://www.youtube-nocookie.com/embed/${videoId}`;
+        }
+      } catch (_) {}
+      return '';
     }
 
     function toggleUnit(unitId) {
@@ -768,13 +820,11 @@
     function render() {
       const subj = currentSubject();
 
-      // Subject dropdown
       const select = document.getElementById('subject-select');
       select.innerHTML = state.subjects
-        .map(s => `<option value="${escapeHtml(s.id)}" ${s.id === subj.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
+        .map(s => `<option value="${s.id}" ${s.id === subj.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
         .join('');
 
-      // Slanted unit progress bars in dark header
       const barsEl = document.getElementById('unit-bars');
       barsEl.innerHTML = subj.units.map(unit => {
         const total = unit.topics.length;
@@ -792,7 +842,7 @@
         return `
           <button
             type="button"
-            data-scroll-unit="${escapeHtml(unit.id)}"
+            data-unit-bar-id="${escapeHtml(unit.id)}"
             title="Unit ${unit.number}: ${escapeHtml(unit.title)} (${done}/${total})"
             class="unit-slant flex-1 h-10 rounded-md bg-[#272a30] text-white font-bold text-sm flex items-center justify-center select-none"
           >
@@ -802,7 +852,6 @@
         `;
       }).join('');
 
-      // 'Continue from - Unit X' CTA banner
       const next = findNextUnchecked(subj);
       const banner = document.getElementById('continue-banner');
       if (next) {
@@ -815,7 +864,6 @@
         banner.classList.add('opacity-80', 'cursor-default');
       }
 
-      // Filter buttons
       document.querySelectorAll('.filter-btn').forEach(btn => {
         const active = btn.dataset.filter === filterMode;
         btn.className = `filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm transition ${
@@ -825,11 +873,9 @@
         }`;
       });
 
-      // Open all / Close all label
       const allOpen = subj.units.every(u => u.open);
       document.getElementById('open-close-all-btn').textContent = allOpen ? 'Close all' : 'Open all';
 
-      // Collapsible Unit cards
       const listEl = document.getElementById('units-list');
       const cardsHtml = subj.units.map(unit => {
         const total = unit.topics.length;
@@ -869,27 +915,75 @@
 
         const topicsHtml = visibleTopics.length === 0
           ? `<div class="px-5 py-5 text-sm text-stone-400">No topics in this view.</div>`
-          : visibleTopics.map(topic => `
-              <div id="topic-${escapeHtml(topic.id)}" class="flex items-start gap-3.5 px-5 py-3.5 hover:bg-stone-50/80 transition">
-                <input
-                  type="checkbox"
-                  aria-label="Mark ${escapeHtml(topic.title)} as completed"
-                  class="topic-check mt-0.5"
-                  data-unit-id="${escapeHtml(unit.id)}"
-                  data-topic-id="${escapeHtml(topic.id)}"
-                  ${topic.done ? 'checked' : ''}
-                />
-                <span class="text-sm sm:text-[15px] leading-snug select-text ${topic.done ? 'text-stone-500' : 'text-stone-800'}">
-                  ${escapeHtml(topic.title)}
-                </span>
-              </div>
-            `).join('');
+          : visibleTopics.map(topic => {
+              const isYtOpen = openTopicPanels.has(topic.id);
+              const urls = Array.isArray(topic.youtubeUrls) ? topic.youtubeUrls : [];
+              const embedUrls = isYtOpen
+                ? urls.map(u => getYoutubeEmbedUrl(u)).filter(Boolean)
+                : [];
+              const gridColsClass = embedUrls.length > 1
+                ? 'grid-cols-2 sm:grid-cols-3'
+                : 'grid-cols-1 max-w-[260px]';
+
+              return `
+                <div
+                  id="topic-${escapeHtml(topic.id)}"
+                  class="topic-row ${isYtOpen ? 'is-yt-open' : ''} px-3.5 sm:px-5 py-3.5 hover:bg-stone-50/80 transition"
+                >
+                  <div class="flex items-start gap-2.5 sm:gap-3.5">
+                    <input
+                      type="checkbox"
+                      class="topic-check mt-0.5"
+                      data-unit-id="${escapeHtml(unit.id)}"
+                      data-topic-id="${escapeHtml(topic.id)}"
+                      ${topic.done ? 'checked' : ''}
+                    />
+                    <button
+                      type="button"
+                      data-yt-toggle="${escapeHtml(topic.id)}"
+                      class="flex-1 min-w-0 text-left"
+                    >
+                      <span class="text-sm sm:text-[15px] leading-snug ${topic.done ? 'text-stone-500' : 'text-stone-800'} hover:text-stone-950">
+                        ${escapeHtml(topic.title)}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div class="topic-yt-panel pl-7 sm:pl-9 pt-2.5">
+                    ${embedUrls.length ? `
+                      <div class="grid ${gridColsClass} gap-2">
+                        ${embedUrls.map((embedUrl, idx) => `
+                          <div class="relative w-full aspect-video rounded-lg overflow-hidden border border-stone-200 bg-black">
+                            <iframe
+                              src="${escapeHtml(embedUrl)}"
+                              title="${escapeHtml(topic.title)} video ${idx + 1}"
+                              class="w-full h-full"
+                              loading="lazy"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              referrerpolicy="strict-origin-when-cross-origin"
+                              allowfullscreen
+                            ></iframe>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : `
+                      <div class="text-xs text-stone-400">
+                        No video set. Add links in <code class="text-stone-600">youtubeUrls</code>.
+                      </div>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('');
 
         return `
-          <section id="unit-${escapeHtml(unit.id)}" class="unit-card ${isClosed ? 'is-closed' : ''} rounded-2xl border border-stone-200/90 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden">
+          <section
+            id="unit-${escapeHtml(unit.id)}"
+            class="unit-card ${isClosed ? 'is-closed' : ''} rounded-2xl border border-stone-200/90 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden"
+          >
             <button
               type="button"
-              data-toggle-unit="${escapeHtml(unit.id)}"
+              data-unit-toggle="${escapeHtml(unit.id)}"
               class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 hover:bg-stone-50/60 transition"
             >
               <div class="flex items-center gap-3.5 min-w-0 flex-1">
@@ -929,24 +1023,42 @@
       `;
     }
 
-    function bindEvents() {
-      document.getElementById('unit-bars').addEventListener('click', event => {
-        const btn = event.target.closest('[data-scroll-unit]');
-        if (btn) scrollToUnit(btn.dataset.scrollUnit);
-      });
+    document.getElementById('subject-select').addEventListener('change', e => switchSubject(e.target.value));
+    document.getElementById('reset-progress-btn').addEventListener('click', resetSubjectProgress);
+    document.getElementById('continue-banner').addEventListener('click', continueFromNextTopic);
+    document.getElementById('search-input').addEventListener('input', e => setSearch(e.target.value));
+    document.getElementById('open-close-all-btn').addEventListener('click', toggleOpenCloseAll);
 
-      const unitsList = document.getElementById('units-list');
-      unitsList.addEventListener('click', event => {
-        const unitBtn = event.target.closest('[data-toggle-unit]');
-        if (unitBtn) toggleUnit(unitBtn.dataset.toggleUnit);
-      });
-      unitsList.addEventListener('change', event => {
-        const checkbox = event.target.closest('input[type="checkbox"][data-unit-id][data-topic-id]');
-        if (checkbox) toggleTopic(checkbox.dataset.unitId, checkbox.dataset.topicId);
-      });
-    }
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => setFilter(btn.dataset.filter));
+    });
 
-    bindEvents();
+    document.getElementById('unit-bars').addEventListener('click', e => {
+      const btn = e.target.closest('[data-unit-bar-id]');
+      if (btn) scrollToUnit(btn.dataset.unitBarId);
+    });
+
+    const unitsListEl = document.getElementById('units-list');
+
+    unitsListEl.addEventListener('change', e => {
+      const cb = e.target.closest('input.topic-check[type="checkbox"]');
+      if (!cb) return;
+      toggleTopic(cb.dataset.unitId, cb.dataset.topicId);
+    });
+
+    unitsListEl.addEventListener('click', e => {
+      const unitBtn = e.target.closest('[data-unit-toggle]');
+      if (unitBtn) {
+        toggleUnit(unitBtn.dataset.unitToggle);
+        return;
+      }
+
+      const ytToggle = e.target.closest('[data-yt-toggle]');
+      if (ytToggle) {
+        toggleTopicYoutubePanel(ytToggle.dataset.ytToggle);
+      }
+    });
+
     render();
   </script>
 </body>
