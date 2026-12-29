@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StudyVault — B.Tech All-Semester Hub & Syllabus Tracker</title>
+  <meta name="theme-color" content="#0b0d11" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StudyVault" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -173,6 +182,37 @@
     .topic-row.is-yt-open .topic-yt-panel {
       display: block;
     }
+
+    .topic-res-panel {
+      display: none;
+    }
+    .topic-row.is-res-open .topic-res-panel {
+      display: block;
+    }
+
+    body.theme-dark .pill-notes {
+      background-color: rgba(14, 165, 233, 0.16);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+    body.theme-dark .pill-notes:hover {
+      background-color: rgba(14, 165, 233, 0.25);
+    }
+    body.theme-dark .pill-pyq {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+    body.theme-dark .pill-pyq:hover {
+      background-color: rgba(245, 158, 11, 0.25);
+    }
+    body.theme-dark .pill-yt {
+      background-color: rgba(220, 38, 38, 0.18);
+      color: #fca5a5;
+    }
+    body.theme-dark .pill-yt:hover {
+      background-color: rgba(220, 38, 38, 0.28);
+    }
   </style>
 </head>
 <body class="min-h-screen py-5 px-3 sm:py-8 sm:px-6">
@@ -201,6 +241,20 @@
           <button id="tab-home" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Home</button>
           <button id="tab-tracker" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Tracker</button>
         </div>
+
+        <button
+          id="install-app-btn"
+          type="button"
+          aria-label="Install StudyVault app"
+          class="hidden ui-input inline-flex items-center gap-1.5 bg-[#dc2626] hover:bg-[#b91c1c] border border-[#dc2626] rounded-xl px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          <span>Install</span>
+        </button>
 
         <button
           id="theme-toggle-btn"
@@ -271,14 +325,18 @@
               <div id="hero-overall-bar" class="h-full rounded-full bg-gradient-to-r from-[#dc2626] to-[#16a34a] transition-all duration-300" style="width:0%"></div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
-              <div class="rounded-xl bg-black/30 border border-white/10 p-3">
-                <div class="text-stone-400">Topics Done</div>
-                <div id="hero-done-count" class="text-lg font-bold text-white mt-0.5 tabular-nums">0 / 0</div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
+              <div class="rounded-xl bg-black/30 border border-white/10 p-2.5">
+                <div class="text-stone-400 text-[11px]">Done</div>
+                <div id="hero-done-count" class="text-sm sm:text-base font-bold text-white mt-0.5 tabular-nums">0/0</div>
               </div>
-              <div class="rounded-xl bg-black/30 border border-white/10 p-3">
-                <div class="text-stone-400">Linked Videos</div>
-                <div id="hero-video-count" class="text-lg font-bold text-[#fca5a5] mt-0.5 tabular-nums">0</div>
+              <div class="rounded-xl bg-black/30 border border-white/10 p-2.5">
+                <div class="text-stone-400 text-[11px]">Videos</div>
+                <div id="hero-video-count" class="text-sm sm:text-base font-bold text-[#fca5a5] mt-0.5 tabular-nums">0</div>
+              </div>
+              <div class="rounded-xl bg-black/30 border border-white/10 p-2.5">
+                <div class="text-stone-400 text-[11px]">Notes/PYQ</div>
+                <div id="hero-resource-count" class="text-sm sm:text-base font-bold text-sky-300 mt-0.5 tabular-nums">0</div>
               </div>
             </div>
 
@@ -361,6 +419,8 @@
             </svg>
           </button>
 
+          <div id="subject-resources" class="hidden flex flex-wrap items-center gap-2 pt-0.5"></div>
+
           <div class="relative">
             <svg class="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8" />
@@ -436,7 +496,8 @@
             <div class="font-bold uppercase tracking-wider text-[11px] text-[#dc2626]">Storage &amp; Mode</div>
             <ul class="space-y-1.5 ui-muted text-stone-600">
               <li>LocalStorage Progress Only</li>
-              <li>Code-Locked YouTube Videos</li>
+              <li>Code-Locked YT, Notes &amp; PYQ</li>
+              <li>PWA Installable App</li>
               <li><button type="button" id="footer-theme-btn" class="hover:text-[#dc2626] transition">Switch Theme</button></li>
             </ul>
           </div>
@@ -445,9 +506,27 @@
 
       <div class="mt-6 pt-4 border-t border-stone-200/40 flex flex-wrap items-center justify-between gap-2 text-xs ui-muted text-stone-500">
         <span>© <span id="footer-year">2026</span> StudyVault · Built by Gautam Kumar Mahto</span>
-        <span>Videos are set in code · Progress stays locally in browser</span>
+        <span>Videos, Notes &amp; PYQs set in code · Progress stays locally</span>
       </div>
     </footer>
+  </div>
+
+  <!-- Install App Helper Modal (iPhone Safari / Desktop fallback) -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface-card bg-white rounded-3xl border border-stone-200/70 max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="./icon-192.png" onerror="this.style.display='none'" alt="StudyVault icon" class="w-11 h-11 rounded-2xl shrink-0" />
+          <div>
+            <h3 class="text-base font-extrabold leading-tight">Install StudyVault</h3>
+            <p class="text-xs ui-muted text-stone-500 mt-0.5">Home screen pe app jaisa add karein</p>
+          </div>
+        </div>
+        <button id="install-modal-close" type="button" aria-label="Close" class="w-8 h-8 rounded-xl ui-pill-idle bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+      <div id="install-modal-body" class="text-xs sm:text-sm ui-muted text-stone-600 leading-relaxed space-y-2"></div>
+      <button id="install-modal-ok" type="button" class="w-full py-2.5 rounded-xl bg-[#0b0d11] hover:bg-[#dc2626] text-white text-xs font-semibold transition">Got it</button>
+    </div>
   </div>
 
   <script>
@@ -471,21 +550,31 @@
     ];
 
     // =========================================================================
-    // YOUTUBE LINKS SIRF CODE KE THROUGH ADD KAREIN
-    // Neeche har topic ke andar `youtubeUrls: []` diya hai — seedha wahan URL
-    // paste karein:
-    //   youtubeUrls: ['https://www.youtube.com/watch?v=VIDEO_ID']
-    // Multiple videos ke liye comma lagayein:
-    //   youtubeUrls: ['https://youtu.be/ID_1', 'https://youtu.be/ID_2']
+    // YOUTUBE, NOTES & PYQ LINKS SIRF CODE KE THROUGH ADD KAREIN
+    // 1) Video (topic level):
+    //      youtubeUrls: ['https://www.youtube.com/watch?v=VIDEO_ID']
+    //    Multiple videos ke liye comma lagayein:
+    //      youtubeUrls: ['https://youtu.be/ID_1', 'https://youtu.be/ID_2']
+    //
+    // 2) Notes & PYQ PDF Links (subject YA topic dono level pe supported):
+    //      notesUrls: ['https://drive.google.com/file/d/.../view']
+    //      pyqUrls:   [{ label: '2024 End-Sem PYQ', url: 'https://drive.google.com/...' }]
+    //    (Single string `notesUrl` / `pyqUrl` bhi chalega!)
     //
     // Browser se koi link add/edit nahi kar sakta, aur localStorage mein koi
-    // video link save nahi hota. Sabhi users ko sirf yehi videos dikhengi.
+    // video / notes / PYQ link save nahi hota. Sabhi users ko yehi dikhenge.
     // =========================================================================
     const SEM_3_SUBJECTS = [
       {
         id: 'psqt',
         name: 'Probability, Statistics & Queuing Theory',
         code: 'MA-301',
+        notesUrls: [
+          // { label: 'Full Subject Notes PDF', url: 'https://drive.google.com/...' }
+        ],
+        pyqUrls: [
+          // { label: '2024 End-Sem PYQ', url: 'https://drive.google.com/...' }
+        ],
         units: [
           {
             id: 'psqt-u1',
@@ -493,7 +582,14 @@
             title: 'Random variables and their distributions',
             open: true,
             topics: [
-              { id: 'ps-1-1', title: 'Introduction to Probability', done: false, youtubeUrls: ['https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ', 'https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ','https://youtu.be/Hebb0Zgfms0?si=KPc03MhbP8R6cn2I'] },
+              {
+                id: 'ps-1-1',
+                title: 'Introduction to Probability',
+                done: false,
+                youtubeUrls: ['https://www.youtube.com/watch?v=uzkc-qNVoOk'],
+                notesUrls: [], // e.g. ['https://drive.google.com/...']
+                pyqUrls: []    // e.g. [{ label: '2023 Q1', url: 'https://drive.google.com/...' }]
+              },
               { id: 'ps-1-2', title: 'Random variables (discrete and continuous)', done: false, youtubeUrls: [] },
               { id: 'ps-1-3', title: 'Probability functions, density and distribution functions', done: false, youtubeUrls: [] },
               { id: 'ps-1-4', title: 'Mean and variance', done: false, youtubeUrls: [] },
@@ -537,6 +633,8 @@
         id: 'ss',
         name: 'Signals & Systems',
         code: 'EC-302',
+        notesUrls: [],
+        pyqUrls: [],
         units: [
           {
             id: 'ss-u1',
@@ -584,6 +682,8 @@
         id: 'psys',
         name: 'Power System',
         code: 'EE-303',
+        notesUrls: [],
+        pyqUrls: [],
         units: [
           {
             id: 'psys-u1',
@@ -712,6 +812,8 @@
         id: 'nt',
         name: 'Network Theory',
         code: 'EE-304',
+        notesUrls: [],
+        pyqUrls: [],
         units: [
           {
             id: 'nt-m1',
@@ -736,7 +838,7 @@
               { id: 'nt-2-1', title: 'Resonance: Series resonance circuit, Effect of Q on bandwidth and selectivity', done: false, youtubeUrls: [] },
               { id: 'nt-2-2', title: 'Relation between bandwidth and Q, Resonance curve with the variation of L and C', done: false, youtubeUrls: [] },
               { id: 'nt-2-3', title: 'Parallel resonant circuit', done: false, youtubeUrls: [] },
-              { id: 'nt-2-4', title: 'Mutual coupled circuits, Dot Convention in coupled circuits, Equivalent inductance', done: false, youtubeUrls: [] },
+              { id: 'nt-2-4', title: 'Mutual coupled circuits, Dot Convention in coupled circuits, Equivalent inductance', done: false, youtubeUrls: ['https://youtu.be/aw3lg-LuK0g?si=8n1ygWujta7_0jmX','https://youtu.be/aw3lg-LuK0g?si=8n1ygWujta7_0jmX','https://youtu.be/aw3lg-LuK0g?si=8n1ygWujta7_0jmX'] },
               { id: 'nt-2-5', title: 'Analysis of Mutual coupled circuits', done: false, youtubeUrls: [] }
             ]
           },
@@ -792,6 +894,8 @@
         id: 'dsapy',
         name: 'DSA with Python',
         code: 'CS-305',
+        notesUrls: [],
+        pyqUrls: [],
         units: [
           {
             id: 'dsapy-u1',
@@ -918,6 +1022,44 @@
       applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
     }
 
+    // Safe URL normalizer (allows only http/https links from code)
+    function normalizeExternalUrl(raw) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) return '';
+      if (/^(javascript|data|vbscript|file):/i.test(trimmed)) return '';
+      const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+      try {
+        const parsed = new URL(withScheme);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+        return parsed.href;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    // Reads code-locked Notes/PYQ resource links (supports string URL or { label, url })
+    function extractResourceLinks(obj, pluralKey, singularKey, defaultPrefix) {
+      const raw = [];
+      if (Array.isArray(obj?.[pluralKey])) raw.push(...obj[pluralKey]);
+      if (obj?.[singularKey]) raw.push(obj[singularKey]);
+
+      const out = [];
+      raw.forEach((item) => {
+        if (typeof item === 'string') {
+          const url = normalizeExternalUrl(item);
+          if (url) out.push({ label: '', url });
+        } else if (item && typeof item === 'object' && typeof item.url === 'string') {
+          const url = normalizeExternalUrl(item.url);
+          if (url) out.push({ label: String(item.label || '').trim(), url });
+        }
+      });
+
+      return out.map((entry, idx) => ({
+        label: entry.label || (out.length === 1 ? defaultPrefix : `${defaultPrefix} ${idx + 1}`),
+        url: entry.url
+      }));
+    }
+
     // Reads YouTube URLs strictly from code (DEFAULT_DATA), trimmed and non-empty
     function extractCodeUrls(topic) {
       const list = [];
@@ -1033,14 +1175,19 @@
 
         sem.subjects.forEach(subj => {
           subj.code = subj.code || 'B.TECH';
+          // Notes & PYQ links come strictly from code, never from browser storage
+          subj.notesUrls = extractResourceLinks(subj, 'notesUrls', 'notesUrl', 'Notes PDF');
+          subj.pyqUrls = extractResourceLinks(subj, 'pyqUrls', 'pyqUrl', 'PYQ PDF');
           (subj.units || []).forEach(unit => {
             if (Object.prototype.hasOwnProperty.call(progress.unitOpenMap, unit.id)) {
               unit.open = Boolean(progress.unitOpenMap[unit.id]);
             }
             (unit.topics || []).forEach(topic => {
               topic.done = progress.doneTopicIds.has(topic.id);
-              // YouTube links come strictly from code, never from browser storage
+              // YouTube, Notes & PYQ links come strictly from code, never from browser storage
               topic.youtubeUrls = extractCodeUrls(topic);
+              topic.notesUrls = extractResourceLinks(topic, 'notesUrls', 'notesUrl', 'Notes');
+              topic.pyqUrls = extractResourceLinks(topic, 'pyqUrls', 'pyqUrl', 'PYQ');
             });
           });
         });
@@ -1054,6 +1201,7 @@
     let filterMode = 'all';
     let searchQuery = '';
     const openTopicPanels = new Set();
+    const openResPanels = new Set();
     const activeVideoIndexByTopic = new Map();
     const mountedIframeKeys = new Set();
 
@@ -1145,6 +1293,16 @@
       render();
     }
 
+    function toggleTopicResPanel(topicId) {
+      if (!topicId) return;
+      if (openResPanels.has(topicId)) {
+        openResPanels.delete(topicId);
+      } else {
+        openResPanels.add(topicId);
+      }
+      render();
+    }
+
     function selectTopicVideo(topicId, idx) {
       const parsedIdx = Number(idx);
       if (!topicId || Number.isNaN(parsedIdx) || parsedIdx < 0) return;
@@ -1227,27 +1385,33 @@
 
     function getSubjectStats(subj) {
       let total = 0, done = 0, videos = 0;
+      let notes = Array.isArray(subj.notesUrls) ? subj.notesUrls.length : 0;
+      let pyqs = Array.isArray(subj.pyqUrls) ? subj.pyqUrls.length : 0;
       (subj.units || []).forEach(u => {
         (u.topics || []).forEach(t => {
           total += 1;
           if (t.done) done += 1;
           if (Array.isArray(t.youtubeUrls)) videos += t.youtubeUrls.filter(Boolean).length;
+          if (Array.isArray(t.notesUrls)) notes += t.notesUrls.length;
+          if (Array.isArray(t.pyqUrls)) pyqs += t.pyqUrls.length;
         });
       });
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-      return { total, done, videos, pct, unitsCount: (subj.units || []).length };
+      return { total, done, videos, notes, pyqs, resources: notes + pyqs, pct, unitsCount: (subj.units || []).length };
     }
 
     function getSemesterStats(sem) {
-      let total = 0, done = 0, videos = 0;
+      let total = 0, done = 0, videos = 0, notes = 0, pyqs = 0;
       (sem.subjects || []).forEach(s => {
         const st = getSubjectStats(s);
         total += st.total;
         done += st.done;
         videos += st.videos;
+        notes += st.notes;
+        pyqs += st.pyqs;
       });
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-      return { total, done, videos, pct, subjectsCount: (sem.subjects || []).length };
+      return { total, done, videos, notes, pyqs, resources: notes + pyqs, pct, subjectsCount: (sem.subjects || []).length };
     }
 
     function findNextUnchecked(sem) {
@@ -1323,8 +1487,9 @@
       document.getElementById('hero-stats-title').textContent = `${sem.label} Progress`;
       document.getElementById('hero-overall-pct').textContent = `${semStats.pct}%`;
       document.getElementById('hero-overall-bar').style.width = `${semStats.pct}%`;
-      document.getElementById('hero-done-count').textContent = `${semStats.done} / ${semStats.total}`;
+      document.getElementById('hero-done-count').textContent = `${semStats.done}/${semStats.total}`;
       document.getElementById('hero-video-count').textContent = `${semStats.videos}`;
+      document.getElementById('hero-resource-count').textContent = `${semStats.resources}`;
       document.getElementById('hero-btech-overall').textContent = `${btechPct}% (${btechDone}/${btechTotal} topics across 8 sems)`;
 
       document.getElementById('semester-pills').innerHTML = state.semesters.map(s => {
@@ -1407,6 +1572,8 @@
                 <span>•</span>
                 <span>${st.done}/${st.total} Topics</span>
                 ${st.videos > 0 ? `<span>•</span><span class="text-[#dc2626] font-semibold">${st.videos} Videos</span>` : ''}
+                ${st.notes > 0 ? `<span>•</span><span class="text-sky-600 font-semibold">${st.notes} Notes</span>` : ''}
+                ${st.pyqs > 0 ? `<span>•</span><span class="text-amber-600 font-semibold">${st.pyqs} PYQ</span>` : ''}
               </div>
             </div>
 
@@ -1445,13 +1612,52 @@
 
       const barsEl = document.getElementById('unit-bars');
       const listEl = document.getElementById('units-list');
+      const subjResEl = document.getElementById('subject-resources');
 
       if (!subj) {
         barsEl.innerHTML = '';
+        subjResEl.innerHTML = '';
+        subjResEl.classList.add('hidden');
         document.getElementById('continue-label').textContent = `${sem.title} · Empty`;
         document.getElementById('continue-topic').textContent = 'Add subjects to this semester in DEFAULT_DATA';
         listEl.innerHTML = `<div class="text-center py-12 text-sm ui-muted text-stone-500 border border-dashed border-stone-200/70 rounded-2xl">No subjects configured for ${escapeHtml(sem.title)} yet.</div>`;
         return;
+      }
+
+      // Subject-level code-locked Notes & PYQ strip
+      const subjNotes = Array.isArray(subj.notesUrls) ? subj.notesUrls : [];
+      const subjPyqs = Array.isArray(subj.pyqUrls) ? subj.pyqUrls : [];
+      if (subjNotes.length || subjPyqs.length) {
+        subjResEl.classList.remove('hidden');
+        subjResEl.innerHTML = [
+          ...subjNotes.map(item => `
+            <a
+              href="${escapeHtml(item.url)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-notes inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200/80 transition"
+            >
+              <span>📄</span>
+              <span>${escapeHtml(item.label)}</span>
+              <svg class="w-3 h-3 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+            </a>
+          `),
+          ...subjPyqs.map(item => `
+            <a
+              href="${escapeHtml(item.url)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-pyq inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/80 transition"
+            >
+              <span>📝</span>
+              <span>${escapeHtml(item.label)}</span>
+              <svg class="w-3 h-3 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+            </a>
+          `)
+        ].join('');
+      } else {
+        subjResEl.innerHTML = '';
+        subjResEl.classList.add('hidden');
       }
 
       barsEl.innerHTML = subj.units.map(unit => {
@@ -1534,18 +1740,54 @@
           : visibleTopics.map(topic => {
               const urls = Array.isArray(topic.youtubeUrls) ? topic.youtubeUrls : [];
               const videos = urls.map(u => parseYoutubeInfo(u)).filter(Boolean);
+              const notesList = Array.isArray(topic.notesUrls) ? topic.notesUrls : [];
+              const pyqList = Array.isArray(topic.pyqUrls) ? topic.pyqUrls : [];
               const hasVideos = videos.length > 0;
+              const hasMultiRes = notesList.length > 1 || pyqList.length > 1;
               const isYtOpen = hasVideos && openTopicPanels.has(topic.id);
+              const isResOpen = hasMultiRes && openResPanels.has(topic.id);
               const rawIdx = activeVideoIndexByTopic.get(topic.id) || 0;
               const activeIdx = hasVideos ? Math.min(rawIdx, videos.length - 1) : 0;
               const activeVideo = videos[activeIdx] || null;
               const isMounted = activeVideo && activeVideo.embedUrl && mountedIframeKeys.has(`${topic.id}:${activeIdx}`);
               const cbId = `cb-${escapeHtml(topic.id)}`;
 
+              const notesBadge = notesList.length === 1
+                ? `<a
+                     href="${escapeHtml(notesList[0].url)}"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     title="${escapeHtml(notesList[0].label)}"
+                     class="pill-notes shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200/80"
+                   >Notes</a>`
+                : notesList.length > 1
+                  ? `<button
+                       type="button"
+                       data-res-toggle="${escapeHtml(topic.id)}"
+                       class="pill-notes shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200/80"
+                     >Notes (${notesList.length})</button>`
+                  : '';
+
+              const pyqBadge = pyqList.length === 1
+                ? `<a
+                     href="${escapeHtml(pyqList[0].url)}"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     title="${escapeHtml(pyqList[0].label)}"
+                     class="pill-pyq shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/80"
+                   >PYQ</a>`
+                : pyqList.length > 1
+                  ? `<button
+                       type="button"
+                       data-res-toggle="${escapeHtml(topic.id)}"
+                       class="pill-pyq shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/80"
+                     >PYQ (${pyqList.length})</button>`
+                  : '';
+
               return `
                 <div
                   id="topic-${escapeHtml(topic.id)}"
-                  class="topic-row ${isYtOpen ? 'is-yt-open' : ''} px-3.5 sm:px-5 py-3.5 transition"
+                  class="topic-row ${isYtOpen ? 'is-yt-open' : ''} ${isResOpen ? 'is-res-open' : ''} px-3.5 sm:px-5 py-3.5 transition"
                 >
                   <div class="flex items-start justify-between gap-2.5 sm:gap-3.5">
                     <div class="flex items-start gap-2.5 sm:gap-3.5 min-w-0 flex-1">
@@ -1563,6 +1805,12 @@
                             ${escapeHtml(topic.title)}
                           </span>
                         </button>
+                      ` : hasMultiRes ? `
+                        <button type="button" data-res-toggle="${escapeHtml(topic.id)}" class="flex-1 min-w-0 text-left">
+                          <span class="text-sm sm:text-[15px] leading-snug ${topic.done ? 'ui-muted text-stone-500' : ''}">
+                            ${escapeHtml(topic.title)}
+                          </span>
+                        </button>
                       ` : `
                         <label for="${cbId}" class="flex-1 min-w-0 text-left cursor-pointer">
                           <span class="text-sm sm:text-[15px] leading-snug ${topic.done ? 'ui-muted text-stone-500' : ''}">
@@ -1572,16 +1820,51 @@
                       `}
                     </div>
 
-                    ${hasVideos ? `
-                      <button
-                        type="button"
-                        data-yt-toggle="${escapeHtml(topic.id)}"
-                        class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-red-50 text-[#dc2626] hover:bg-red-100"
-                      >
-                        YT (${videos.length})
-                      </button>
+                    ${(hasVideos || notesBadge || pyqBadge) ? `
+                      <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                        ${notesBadge}
+                        ${pyqBadge}
+                        ${hasVideos ? `
+                          <button
+                            type="button"
+                            data-yt-toggle="${escapeHtml(topic.id)}"
+                            class="pill-yt shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-red-50 text-[#dc2626] hover:bg-red-100"
+                          >
+                            YT (${videos.length})
+                          </button>
+                        ` : ''}
+                      </div>
                     ` : ''}
                   </div>
+
+                  ${hasMultiRes ? `
+                    <div class="topic-res-panel pt-2.5 pl-0 sm:pl-9">
+                      <div class="flex flex-wrap items-center gap-2">
+                        ${notesList.map(item => `
+                          <a
+                            href="${escapeHtml(item.url)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="pill-notes inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200/80 transition"
+                          >
+                            <span>📄</span>
+                            <span>${escapeHtml(item.label)}</span>
+                          </a>
+                        `).join('')}
+                        ${pyqList.map(item => `
+                          <a
+                            href="${escapeHtml(item.url)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="pill-pyq inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/80 transition"
+                          >
+                            <span>📝</span>
+                            <span>${escapeHtml(item.label)}</span>
+                          </a>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
 
                   ${activeVideo ? `
                     <div class="topic-yt-panel pt-2.5 pl-0 sm:pl-9 space-y-2.5">
@@ -1786,8 +2069,98 @@
       if (selectBtn) { selectTopicVideo(selectBtn.dataset.ytSelectTopic, selectBtn.dataset.ytSelectIdx); return; }
 
       const ytToggle = e.target.closest('[data-yt-toggle]');
-      if (ytToggle) toggleTopicYoutubePanel(ytToggle.dataset.ytToggle);
+      if (ytToggle) { toggleTopicYoutubePanel(ytToggle.dataset.ytToggle); return; }
+
+      const resToggle = e.target.closest('[data-res-toggle]');
+      if (resToggle) toggleTopicResPanel(resToggle.dataset.resToggle);
     });
+
+    // ==================== PWA INSTALL + SERVICE WORKER ====================
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('install-app-btn');
+    const installModal = document.getElementById('install-modal');
+    const installModalBody = document.getElementById('install-modal-body');
+
+    function isStandaloneMode() {
+      return (
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function isIosDevice() {
+      return /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
+    }
+
+    function openInstallHelp() {
+      if (!installModal || !installModalBody) return;
+      if (isIosDevice()) {
+        installModalBody.innerHTML =
+          '<p><b>iPhone / iPad (Safari):</b></p>' +
+          '<ol class="list-decimal list-inside space-y-1">' +
+          '<li>Neeche <b>Share</b> icon (square with arrow up) par tap karein.</li>' +
+          '<li><b>Add to Home Screen</b> select karein.</li>' +
+          '<li>Upar <b>Add</b> tap karein — app icon ban jayega!</li>' +
+          '</ol>';
+      } else {
+        installModalBody.innerHTML =
+          '<p><b>Android / Desktop (Chrome, Edge):</b></p>' +
+          '<ol class="list-decimal list-inside space-y-1">' +
+          '<li>Browser menu (<b>⋮</b>) par tap karein.</li>' +
+          '<li><b>Install app</b> ya <b>Add to Home screen</b> select karein.</li>' +
+          '<li><b>Install</b> confirm karein — StudyVault app mode mein chalega!</li>' +
+          '</ol>';
+      }
+      installModal.classList.remove('hidden');
+    }
+
+    function closeInstallHelp() {
+      if (installModal) installModal.classList.add('hidden');
+    }
+
+    if (installBtn && !isStandaloneMode()) {
+      installBtn.classList.remove('hidden');
+      installBtn.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          try { await deferredInstallPrompt.userChoice; } catch (_) {}
+          deferredInstallPrompt = null;
+        } else {
+          openInstallHelp();
+        }
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn && !isStandaloneMode()) installBtn.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (installBtn) installBtn.classList.add('hidden');
+      closeInstallHelp();
+    });
+
+    const installCloseBtn = document.getElementById('install-modal-close');
+    const installOkBtn = document.getElementById('install-modal-ok');
+    if (installCloseBtn) installCloseBtn.addEventListener('click', closeInstallHelp);
+    if (installOkBtn) installOkBtn.addEventListener('click', closeInstallHelp);
+    if (installModal) {
+      installModal.addEventListener('click', (e) => {
+        if (e.target === installModal) closeInstallHelp();
+      });
+    }
+
+    if (
+      'serviceWorker' in navigator &&
+      (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+    ) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
 
     document.getElementById('footer-year').textContent = String(new Date().getFullYear());
     applyTheme(currentTheme);
