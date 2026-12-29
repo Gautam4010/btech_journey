@@ -308,6 +308,21 @@
       background-color: rgba(255, 255, 255, 0.04);
       border-color: rgba(255, 255, 255, 0.1);
     }
+    body.theme-dark .profile-menu-card {
+      background-color: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.09);
+    }
+    body.theme-dark .profile-menu-card:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+    .profile-color-dot.is-active {
+      outline: 2.5px solid #dc2626;
+      outline-offset: 2px;
+      transform: scale(1.08);
+    }
+    body.theme-dark .profile-color-dot.is-active {
+      outline-color: #f87171;
+    }
 
     @keyframes toastIn {
       from { opacity: 0; transform: translate(-50%, 10px); }
@@ -366,6 +381,26 @@
             role="menu"
             class="menu-panel hidden absolute right-0 mt-2 w-72 max-w-[calc(100vw-24px)] rounded-2xl bg-white border border-stone-200/90 shadow-[0_20px_50px_rgba(11,13,17,0.18)] z-40 py-2 overflow-hidden"
           >
+            <div class="px-2.5 pb-1.5">
+              <button
+                id="menu-profile-btn"
+                type="button"
+                role="menuitem"
+                class="profile-menu-card w-full p-2.5 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200/80 flex items-center gap-2.5 text-left transition"
+              >
+                <span
+                  id="menu-profile-avatar"
+                  class="w-9 h-9 rounded-full bg-gradient-to-br from-[#dc2626] to-[#991b1b] text-white flex items-center justify-center text-xs font-extrabold shrink-0 overflow-hidden"
+                >👤</span>
+                <div class="min-w-0 flex-1">
+                  <div id="menu-profile-name" class="text-xs font-extrabold truncate">Create Profile</div>
+                  <div id="menu-profile-meta" class="text-[11px] ui-muted text-stone-500 truncate">Name, branch &amp; semester save karein</div>
+                </div>
+                <span id="menu-profile-badge" class="menu-badge-red text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-[#dc2626] shrink-0">New</span>
+              </button>
+            </div>
+            <div class="menu-divider mb-1 border-t border-stone-200/70"></div>
+
             <div class="px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#dc2626]">
               Display &amp; Startup
             </div>
@@ -523,11 +558,21 @@
       <div class="hero-mesh rounded-3xl text-white p-6 sm:p-10 shadow-[0_18px_48px_rgba(11,13,17,0.16)] border border-white/10 relative overflow-hidden">
         <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
           <div class="lg:col-span-8 space-y-4">
-            <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-red-100">
-              <span class="w-2 h-2 rounded-full bg-[#16a34a]"></span>
-              <span id="hero-sem-badge">B.Tech · Semester 3</span>
-              <span class="text-white/40">•</span>
-              <span id="hero-sem-tag">Core Semester</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-red-100">
+                <span class="w-2 h-2 rounded-full bg-[#16a34a]"></span>
+                <span id="hero-sem-badge">B.Tech · Semester 3</span>
+                <span class="text-white/40">•</span>
+                <span id="hero-sem-tag">Core Semester</span>
+              </div>
+              <button
+                id="hero-profile-pill"
+                type="button"
+                class="hidden inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition"
+              >
+                <span id="hero-profile-avatar" class="w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center bg-[#dc2626] text-white overflow-hidden"></span>
+                <span id="hero-profile-text" class="truncate max-w-[180px]">Hi, Student</span>
+              </button>
             </div>
 
             <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08]">
@@ -754,7 +799,7 @@
             <span class="w-8 h-8 rounded-xl bg-[#dc2626] text-white flex items-center justify-center text-xs font-extrabold">GK</span>
             <div>
               <div class="text-sm font-extrabold leading-tight">Gautam Kumar Mahto</div>
-              <div class="text-xs ui-muted text-stone-500">B.Tech CSE (Lateral Entry) · Jharkhand, India</div>
+              <div class="text-xs ui-muted text-stone-500">B.Tech EEE (Lateral Entry) · Jharkhand, India</div>
             </div>
           </div>
 
@@ -883,7 +928,7 @@
         <button id="about-modal-close" type="button" aria-label="Close" class="w-8 h-8 rounded-xl ui-pill-idle bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold">✕</button>
       </div>
       <div class="text-xs ui-muted text-stone-600 leading-relaxed space-y-2">
-        <p>Built by <b>Gautam Kumar Mahto</b> (B.Tech CSE, Jharkhand) for fast semester syllabus tracking.</p>
+        <p>Built by <b>Gautam Kumar Mahto</b> (B.Tech EEE, Jharkhand) for fast semester syllabus tracking.</p>
         <div id="about-storage-box" class="storage-box rounded-xl bg-stone-50 border border-stone-200/80 p-3 space-y-1">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-[11px] uppercase tracking-wide">Active Storage</span>
@@ -925,6 +970,74 @@
     </div>
   </div>
 
+  <!-- Profile Create / Edit Modal -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface-card bg-white rounded-3xl border border-stone-200/70 max-w-sm w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="profile-modal-title" class="text-base font-extrabold leading-tight">Create Student Profile</h3>
+          <p class="text-xs ui-muted text-stone-500 mt-0.5">Aapke device pe locally save hota hai (no login needed)</p>
+        </div>
+        <button id="profile-modal-close" type="button" aria-label="Close" class="w-8 h-8 rounded-xl ui-pill-idle bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="flex items-center gap-3.5 p-3 rounded-2xl storage-box bg-stone-50 border border-stone-200/80">
+        <div id="profile-preview-avatar" class="w-14 h-14 rounded-full flex items-center justify-center text-base font-extrabold text-white shrink-0 shadow-md overflow-hidden" style="background: linear-gradient(135deg, #ef4444, #991b1b);">SV</div>
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <div class="text-xs font-bold truncate" id="profile-preview-name">Student Name</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <input id="profile-photo-input" type="file" accept="image/*" class="hidden" />
+            <button id="profile-photo-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#0b0d11] hover:bg-[#dc2626] text-white text-[10px] font-semibold transition">Change Photo</button>
+            <button id="profile-photo-remove-btn" type="button" class="hidden px-2 py-1 rounded-lg ui-pill-idle bg-stone-200/80 hover:bg-red-50 hover:text-[#dc2626] text-stone-700 text-[10px] font-semibold transition">Remove Photo</button>
+          </div>
+          <div class="flex items-center gap-2 pt-0.5" id="profile-color-picker" role="group" aria-label="Avatar color">
+            <button type="button" data-profile-color="red" aria-label="Red" class="profile-color-dot w-4 h-4 rounded-full transition" style="background: linear-gradient(135deg, #ef4444, #991b1b);"></button>
+            <button type="button" data-profile-color="emerald" aria-label="Emerald" class="profile-color-dot w-4 h-4 rounded-full transition" style="background: linear-gradient(135deg, #22c55e, #15803d);"></button>
+            <button type="button" data-profile-color="sky" aria-label="Blue" class="profile-color-dot w-4 h-4 rounded-full transition" style="background: linear-gradient(135deg, #38bdf8, #0369a1);"></button>
+            <button type="button" data-profile-color="amber" aria-label="Amber" class="profile-color-dot w-4 h-4 rounded-full transition" style="background: linear-gradient(135deg, #f59e0b, #b45309);"></button>
+            <button type="button" data-profile-color="violet" aria-label="Violet" class="profile-color-dot w-4 h-4 rounded-full transition" style="background: linear-gradient(135deg, #a78bfa, #6d28d9);"></button>
+          </div>
+        </div>
+      </div>
+
+      <form id="profile-form" class="space-y-3" novalidate>
+        <div>
+          <label for="profile-name-input" class="block text-[11px] font-bold uppercase tracking-wider ui-muted text-stone-500 mb-1">Full Name *</label>
+          <input id="profile-name-input" type="text" maxlength="50" placeholder="e.g. Gautam Kumar Mahto" class="ui-input w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-xs font-medium outline-none focus:border-red-500" required />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="profile-branch-input" class="block text-[11px] font-bold uppercase tracking-wider ui-muted text-stone-500 mb-1">Branch</label>
+            <input id="profile-branch-input" type="text" maxlength="20" placeholder="e.g. EEE" class="ui-input w-full px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-xs font-medium outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label for="profile-sem-select" class="block text-[11px] font-bold uppercase tracking-wider ui-muted text-stone-500 mb-1">Semester</label>
+            <select id="profile-sem-select" class="ui-input w-full px-2.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-xs font-semibold outline-none focus:border-red-500 cursor-pointer"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="profile-college-input" class="block text-[11px] font-bold uppercase tracking-wider ui-muted text-stone-500 mb-1">College (Optional)</label>
+            <input id="profile-college-input" type="text" maxlength="60" placeholder="e.g. BIT Sindri" class="ui-input w-full px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-xs font-medium outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label for="profile-batch-input" class="block text-[11px] font-bold uppercase tracking-wider ui-muted text-stone-500 mb-1">Batch / Roll (Opt.)</label>
+            <input id="profile-batch-input" type="text" maxlength="24" placeholder="e.g. 2025-29" class="ui-input w-full px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-xs font-medium outline-none focus:border-red-500" />
+          </div>
+        </div>
+
+        <p id="profile-error" class="hidden text-[11px] font-semibold text-[#dc2626]"></p>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button id="profile-save-btn" type="submit" class="flex-1 py-2.5 rounded-xl bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-semibold transition">Save Profile</button>
+          <button id="profile-remove-btn" type="button" class="hidden px-3.5 py-2.5 rounded-xl ui-pill-idle bg-stone-100 hover:bg-red-50 hover:text-[#dc2626] text-stone-700 text-xs font-semibold transition">Remove</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="sv-toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl bg-[#0b0d11] text-white text-xs font-semibold shadow-2xl border border-white/15 max-w-[90vw] text-center"></div>
 
@@ -934,6 +1047,7 @@
     const PUBLIC_SITE_URL = 'https://gautam4010.github.io/btech_journey/';
     const STORAGE_KEY = 'studyvault_progress_only_v14';
     const SETTINGS_KEY = 'studyvault_settings_v1';
+    const PROFILE_KEY = 'studyvault_profile_v1';
     const THEME_KEY = 'studyvault_theme_v1';
     const LEGACY_KEYS = [
       'studyvault_progress_v14',
@@ -2195,7 +2309,8 @@
           defaultSemesterId: settings.defaultSemesterId || 'last',
           examDate: settings.examDate || '',
           examLabel: settings.examLabel || ''
-        }
+        },
+        profile: studentProfile ? { ...studentProfile } : null
       };
 
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -2263,6 +2378,11 @@
             applyCompactMode();
           }
 
+          if (parsed.profile && typeof parsed.profile === 'object' && typeof parsed.profile.name === 'string' && parsed.profile.name.trim()) {
+            studentProfile = sanitizeProfile(parsed.profile);
+            saveProfile();
+          }
+
           saveState();
           render();
           showToast(`Progress restored (${appliedCount} completed topics)`);
@@ -2287,6 +2407,7 @@
 
       document.getElementById('hero-sem-badge').textContent = `B.Tech · ${sem.title}`;
       document.getElementById('hero-sem-tag').textContent = sem.tag;
+      renderProfileUI();
       document.getElementById('hero-sem-desc').textContent = sem.description;
       document.getElementById('hero-stats-title').textContent = `${sem.label} Progress`;
       document.getElementById('hero-overall-pct').textContent = `${semStats.pct}%`;
@@ -3097,6 +3218,313 @@
     });
     if (resetModal) resetModal.addEventListener('click', (e) => { if (e.target === resetModal) closeResetModal(); });
 
+    // Student Profile (local-only, zero backend)
+    const PROFILE_GRADIENTS = {
+      red: 'linear-gradient(135deg, #ef4444, #991b1b)',
+      emerald: 'linear-gradient(135deg, #22c55e, #15803d)',
+      sky: 'linear-gradient(135deg, #38bdf8, #0369a1)',
+      amber: 'linear-gradient(135deg, #f59e0b, #b45309)',
+      violet: 'linear-gradient(135deg, #a78bfa, #6d28d9)'
+    };
+
+    function sanitizeAvatarDataUrl(val) {
+      if (typeof val !== 'string') return '';
+      if (val.length > 120000) return '';
+      if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val)) return val;
+      return '';
+    }
+
+    function sanitizeProfile(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const name = String(raw.name || '').trim().slice(0, 50);
+      if (!name) return null;
+      const color = Object.prototype.hasOwnProperty.call(PROFILE_GRADIENTS, raw.color) ? raw.color : 'red';
+      const semId = state.semesters.some(s => s.id === raw.semesterId) ? raw.semesterId : state.activeSemesterId;
+      return {
+        name,
+        branch: String(raw.branch || '').trim().slice(0, 20),
+        semesterId: semId,
+        college: String(raw.college || '').trim().slice(0, 60),
+        batch: String(raw.batch || '').trim().slice(0, 24),
+        color,
+        avatar: sanitizeAvatarDataUrl(raw.avatar)
+      };
+    }
+
+    function renderAvatarEl(el, avatarUrl, fallbackText, gradientCss) {
+      if (!el) return;
+      el.innerHTML = '';
+      if (avatarUrl) {
+        el.style.background = 'transparent';
+        const img = document.createElement('img');
+        img.src = avatarUrl;
+        img.alt = 'Profile photo';
+        img.className = 'w-full h-full object-cover';
+        el.appendChild(img);
+      } else {
+        el.style.background = gradientCss;
+        el.textContent = fallbackText;
+      }
+    }
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (!raw) return null;
+        return sanitizeProfile(JSON.parse(raw));
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveProfile() {
+      try {
+        if (studentProfile) {
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(studentProfile));
+        } else {
+          localStorage.removeItem(PROFILE_KEY);
+        }
+      } catch (_) {}
+    }
+
+    function getInitials(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return 'SV';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    let studentProfile = loadProfile();
+    let draftProfileColor = studentProfile ? studentProfile.color : 'red';
+    let draftProfileAvatar = studentProfile ? (studentProfile.avatar || '') : '';
+
+    const profileModal = document.getElementById('profile-modal');
+    const profileForm = document.getElementById('profile-form');
+    const profileNameInput = document.getElementById('profile-name-input');
+    const profileBranchInput = document.getElementById('profile-branch-input');
+    const profileSemSelect = document.getElementById('profile-sem-select');
+    const profileCollegeInput = document.getElementById('profile-college-input');
+    const profileBatchInput = document.getElementById('profile-batch-input');
+    const profilePreviewAvatar = document.getElementById('profile-preview-avatar');
+    const profilePreviewName = document.getElementById('profile-preview-name');
+    const profilePhotoInput = document.getElementById('profile-photo-input');
+    const profilePhotoBtn = document.getElementById('profile-photo-btn');
+    const profilePhotoRemoveBtn = document.getElementById('profile-photo-remove-btn');
+    const profileError = document.getElementById('profile-error');
+    const profileRemoveBtn = document.getElementById('profile-remove-btn');
+    const profileSaveBtn = document.getElementById('profile-save-btn');
+    const profileModalTitle = document.getElementById('profile-modal-title');
+    const menuProfileAvatar = document.getElementById('menu-profile-avatar');
+    const menuProfileName = document.getElementById('menu-profile-name');
+    const menuProfileMeta = document.getElementById('menu-profile-meta');
+    const menuProfileBadge = document.getElementById('menu-profile-badge');
+    const heroProfilePill = document.getElementById('hero-profile-pill');
+    const heroProfileAvatar = document.getElementById('hero-profile-avatar');
+    const heroProfileText = document.getElementById('hero-profile-text');
+
+    function populateProfileSemSelect() {
+      if (!profileSemSelect) return;
+      profileSemSelect.innerHTML = state.semesters
+        .map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`)
+        .join('');
+    }
+
+    function updateProfilePreview() {
+      const nameVal = profileNameInput ? profileNameInput.value.trim() : '';
+      const grad = PROFILE_GRADIENTS[draftProfileColor] || PROFILE_GRADIENTS.red;
+      renderAvatarEl(profilePreviewAvatar, draftProfileAvatar, getInitials(nameVal), grad);
+      if (profilePhotoRemoveBtn) {
+        profilePhotoRemoveBtn.classList.toggle('hidden', !draftProfileAvatar);
+      }
+      if (profilePhotoBtn) {
+        profilePhotoBtn.textContent = draftProfileAvatar ? 'Change Photo' : 'Upload Photo';
+      }
+      if (profilePreviewName) {
+        profilePreviewName.textContent = nameVal || 'Student Name';
+      }
+      document.querySelectorAll('[data-profile-color]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-profile-color') === draftProfileColor);
+      });
+    }
+
+    function renderProfileUI() {
+      if (studentProfile) {
+        const initials = getInitials(studentProfile.name);
+        const grad = PROFILE_GRADIENTS[studentProfile.color] || PROFILE_GRADIENTS.red;
+        const semObj = state.semesters.find(s => s.id === studentProfile.semesterId);
+        const metaParts = [];
+        if (studentProfile.branch) metaParts.push(studentProfile.branch);
+        if (semObj) metaParts.push(semObj.label);
+        if (studentProfile.college) metaParts.push(studentProfile.college);
+
+        renderAvatarEl(menuProfileAvatar, studentProfile.avatar, initials, grad);
+        if (menuProfileName) menuProfileName.textContent = studentProfile.name;
+        if (menuProfileMeta) menuProfileMeta.textContent = metaParts.join(' · ') || 'Tap to edit profile';
+        if (menuProfileBadge) {
+          menuProfileBadge.textContent = 'Edit';
+          menuProfileBadge.className = 'menu-badge-green text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#16a34a] shrink-0';
+        }
+        if (heroProfilePill && heroProfileAvatar && heroProfileText) {
+          const firstName = studentProfile.name.split(/\s+/)[0];
+          renderAvatarEl(heroProfileAvatar, studentProfile.avatar, initials, grad);
+          heroProfileText.textContent = `Hi, ${firstName}`;
+          heroProfilePill.classList.remove('hidden');
+        }
+      } else {
+        renderAvatarEl(menuProfileAvatar, '', '👤', PROFILE_GRADIENTS.red);
+        if (menuProfileName) menuProfileName.textContent = 'Create Profile';
+        if (menuProfileMeta) menuProfileMeta.textContent = 'Name, photo & branch save karein';
+        if (menuProfileBadge) {
+          menuProfileBadge.textContent = 'New';
+          menuProfileBadge.className = 'menu-badge-red text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-[#dc2626] shrink-0';
+        }
+        if (heroProfilePill) heroProfilePill.classList.add('hidden');
+      }
+    }
+
+    function openProfileModal() {
+      closeMoreMenu();
+      populateProfileSemSelect();
+      if (profileError) profileError.classList.add('hidden');
+      if (studentProfile) {
+        draftProfileColor = studentProfile.color || 'red';
+        draftProfileAvatar = studentProfile.avatar || '';
+        if (profileModalTitle) profileModalTitle.textContent = 'Edit Student Profile';
+        if (profileSaveBtn) profileSaveBtn.textContent = 'Save Changes';
+        if (profileRemoveBtn) profileRemoveBtn.classList.remove('hidden');
+        if (profileNameInput) profileNameInput.value = studentProfile.name;
+        if (profileBranchInput) profileBranchInput.value = studentProfile.branch || '';
+        if (profileSemSelect) profileSemSelect.value = studentProfile.semesterId || state.activeSemesterId;
+        if (profileCollegeInput) profileCollegeInput.value = studentProfile.college || '';
+        if (profileBatchInput) profileBatchInput.value = studentProfile.batch || '';
+      } else {
+        draftProfileColor = 'red';
+        draftProfileAvatar = '';
+        if (profileModalTitle) profileModalTitle.textContent = 'Create Student Profile';
+        if (profileSaveBtn) profileSaveBtn.textContent = 'Create Profile';
+        if (profileRemoveBtn) profileRemoveBtn.classList.add('hidden');
+        if (profileNameInput) profileNameInput.value = '';
+        if (profileBranchInput) profileBranchInput.value = '';
+        if (profileSemSelect) profileSemSelect.value = state.activeSemesterId;
+        if (profileCollegeInput) profileCollegeInput.value = '';
+        if (profileBatchInput) profileBatchInput.value = '';
+      }
+      if (profilePhotoInput) profilePhotoInput.value = '';
+      updateProfilePreview();
+      if (profileModal) profileModal.classList.remove('hidden');
+      if (profileNameInput) { try { profileNameInput.focus(); } catch (_) {} }
+    }
+
+    function closeProfileModal() {
+      if (profileModal) profileModal.classList.add('hidden');
+    }
+
+    document.getElementById('menu-profile-btn').addEventListener('click', openProfileModal);
+    if (heroProfilePill) heroProfilePill.addEventListener('click', openProfileModal);
+    document.getElementById('profile-modal-close').addEventListener('click', closeProfileModal);
+    if (profileModal) profileModal.addEventListener('click', (e) => { if (e.target === profileModal) closeProfileModal(); });
+    if (profileNameInput) profileNameInput.addEventListener('input', updateProfilePreview);
+    document.querySelectorAll('[data-profile-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draftProfileColor = btn.getAttribute('data-profile-color') || 'red';
+        updateProfilePreview();
+      });
+    });
+    if (profilePhotoBtn && profilePhotoInput) {
+      profilePhotoBtn.addEventListener('click', () => profilePhotoInput.click());
+    }
+    if (profilePhotoRemoveBtn) {
+      profilePhotoRemoveBtn.addEventListener('click', () => {
+        draftProfileAvatar = '';
+        if (profilePhotoInput) profilePhotoInput.value = '';
+        updateProfilePreview();
+      });
+    }
+    if (profilePhotoInput) {
+      profilePhotoInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (!file.type || !file.type.startsWith('image/')) {
+          if (profileError) {
+            profileError.textContent = 'Please select a valid image file (JPG, PNG, WebP).';
+            profileError.classList.remove('hidden');
+          }
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const size = 200;
+              const canvas = document.createElement('canvas');
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext('2d');
+              const side = Math.min(img.width, img.height);
+              const sx = (img.width - side) / 2;
+              const sy = (img.height - side) / 2;
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+              const compressed = canvas.toDataURL('image/jpeg', 0.78);
+              draftProfileAvatar = sanitizeAvatarDataUrl(compressed);
+              if (profileError) profileError.classList.add('hidden');
+              updateProfilePreview();
+            } catch (_) {
+              if (profileError) {
+                profileError.textContent = 'Could not process this image. Try another photo.';
+                profileError.classList.remove('hidden');
+              }
+            }
+          };
+          img.onerror = () => {
+            if (profileError) {
+              profileError.textContent = 'Could not read image file.';
+              profileError.classList.remove('hidden');
+            }
+          };
+          img.src = String(reader.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if (profileForm) {
+      profileForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = profileNameInput ? profileNameInput.value.trim() : '';
+        if (!name) {
+          if (profileError) {
+            profileError.textContent = 'Please enter your name.';
+            profileError.classList.remove('hidden');
+          }
+          return;
+        }
+        const isNew = !studentProfile;
+        studentProfile = sanitizeProfile({
+          name,
+          branch: profileBranchInput ? profileBranchInput.value : '',
+          semesterId: profileSemSelect ? profileSemSelect.value : state.activeSemesterId,
+          college: profileCollegeInput ? profileCollegeInput.value : '',
+          batch: profileBatchInput ? profileBatchInput.value : '',
+          color: draftProfileColor,
+          avatar: draftProfileAvatar
+        });
+        saveProfile();
+        renderProfileUI();
+        closeProfileModal();
+        showToast(isNew ? `Welcome, ${studentProfile.name.split(/\s+/)[0]}!` : 'Profile updated!');
+      });
+    }
+    if (profileRemoveBtn) {
+      profileRemoveBtn.addEventListener('click', () => {
+        studentProfile = null;
+        saveProfile();
+        renderProfileUI();
+        closeProfileModal();
+        showToast('Profile removed (syllabus progress safe hai)');
+      });
+    }
+    renderProfileUI();
+
     // About Modal
     const aboutModal = document.getElementById('about-modal');
     const aboutStorageMode = document.getElementById('about-storage-mode');
@@ -3105,7 +3533,7 @@
     function getStudyVaultLocalBytes() {
       try {
         let total = 0;
-        [STORAGE_KEY, SETTINGS_KEY, THEME_KEY].forEach((k) => {
+        [STORAGE_KEY, SETTINGS_KEY, PROFILE_KEY, THEME_KEY].forEach((k) => {
           const val = localStorage.getItem(k);
           if (val) total += k.length + val.length;
         });
