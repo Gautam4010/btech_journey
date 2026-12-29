@@ -493,8 +493,8 @@
             title: 'Random variables and their distributions',
             open: true,
             topics: [
-              { id: 'ps-1-1', title: 'Introduction to Probability', done: false, youtubeUrls: ['https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ','https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ'] },
-              { id: 'ps-1-2', title: 'Random variables (discrete and continuous)', done: false, youtubeUrls: ['https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ'] },
+              { id: 'ps-1-1', title: 'Introduction to Probability', done: false, youtubeUrls: ['https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ', 'https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ','https://youtu.be/Hebb0Zgfms0?si=KPc03MhbP8R6cn2I'] },
+              { id: 'ps-1-2', title: 'Random variables (discrete and continuous)', done: false, youtubeUrls: [] },
               { id: 'ps-1-3', title: 'Probability functions, density and distribution functions', done: false, youtubeUrls: [] },
               { id: 'ps-1-4', title: 'Mean and variance', done: false, youtubeUrls: [] },
               { id: 'ps-1-5', title: 'Special distributions (Binomial, Hypergeometric, Poisson, Uniform, Exponential and Normal)', done: false, youtubeUrls: [] },
@@ -918,17 +918,13 @@
       applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
     }
 
-    // Reads YouTube URLs strictly from code (DEFAULT_DATA), trimmed and deduplicated
+    // Reads YouTube URLs strictly from code (DEFAULT_DATA), trimmed and non-empty
     function extractCodeUrls(topic) {
-      const seen = new Set();
       const list = [];
       const add = (val) => {
         if (typeof val !== 'string') return;
         const clean = val.trim();
-        if (clean && !seen.has(clean)) {
-          seen.add(clean);
-          list.push(clean);
-        }
+        if (clean) list.push(clean);
       };
       if (Array.isArray(topic?.youtubeUrls)) topic.youtubeUrls.forEach(add);
       if (typeof topic?.youtubeUrl === 'string') add(topic.youtubeUrl);
