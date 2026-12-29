@@ -435,8 +435,8 @@
           <div class="space-y-2">
             <div class="font-bold uppercase tracking-wider text-[11px] text-[#dc2626]">Storage &amp; Mode</div>
             <ul class="space-y-1.5 ui-muted text-stone-600">
-              <li>LocalStorage Auto-Save</li>
-              <li>Thumbnail-First Video</li>
+              <li>LocalStorage Progress Only</li>
+              <li>Code-Locked YouTube Videos</li>
               <li><button type="button" id="footer-theme-btn" class="hover:text-[#dc2626] transition">Switch Theme</button></li>
             </ul>
           </div>
@@ -445,15 +445,17 @@
 
       <div class="mt-6 pt-4 border-t border-stone-200/40 flex flex-wrap items-center justify-between gap-2 text-xs ui-muted text-stone-500">
         <span>© <span id="footer-year">2026</span> StudyVault · Built by Gautam Kumar Mahto</span>
-        <span>All progress stays locally in your browser</span>
+        <span>Videos are set in code · Progress stays locally in browser</span>
       </div>
     </footer>
   </div>
 
   <script>
-    const STORAGE_KEY = 'studyvault_btech_v13';
+    const STORAGE_KEY = 'studyvault_progress_only_v14';
     const THEME_KEY = 'studyvault_theme_v1';
     const LEGACY_KEYS = [
+      'studyvault_progress_v14',
+      'studyvault_btech_v13',
       'studyvault_btech_v12',
       'studyvault_simple_tracker_v11',
       'studyvault_simple_tracker_v10',
@@ -468,6 +470,17 @@
       'studyvault_simple_tracker_v1'
     ];
 
+    // =========================================================================
+    // YOUTUBE LINKS SIRF CODE KE THROUGH ADD KAREIN
+    // Neeche har topic ke andar `youtubeUrls: []` diya hai — seedha wahan URL
+    // paste karein:
+    //   youtubeUrls: ['https://www.youtube.com/watch?v=VIDEO_ID']
+    // Multiple videos ke liye comma lagayein:
+    //   youtubeUrls: ['https://youtu.be/ID_1', 'https://youtu.be/ID_2']
+    //
+    // Browser se koi link add/edit nahi kar sakta, aur localStorage mein koi
+    // video link save nahi hota. Sabhi users ko sirf yehi videos dikhengi.
+    // =========================================================================
     const SEM_3_SUBJECTS = [
       {
         id: 'psqt',
@@ -480,8 +493,8 @@
             title: 'Random variables and their distributions',
             open: true,
             topics: [
-              { id: 'ps-1-1', title: 'Introduction to Probability', done: false, youtubeUrls: ['https://www.youtube.com/watch?v=uzkc-qNVoOk'] },
-              { id: 'ps-1-2', title: 'Random variables (discrete and continuous)', done: false, youtubeUrls: [] },
+              { id: 'ps-1-1', title: 'Introduction to Probability', done: false, youtubeUrls: ['https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ','https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ'] },
+              { id: 'ps-1-2', title: 'Random variables (discrete and continuous)', done: false, youtubeUrls: ['https://youtu.be/V7oiaN9LutI?si=wTvq_X5AWUtXuGgJ'] },
               { id: 'ps-1-3', title: 'Probability functions, density and distribution functions', done: false, youtubeUrls: [] },
               { id: 'ps-1-4', title: 'Mean and variance', done: false, youtubeUrls: [] },
               { id: 'ps-1-5', title: 'Special distributions (Binomial, Hypergeometric, Poisson, Uniform, Exponential and Normal)', done: false, youtubeUrls: [] },
@@ -905,86 +918,139 @@
       applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
     }
 
-    function extractUrls(topic) {
+    // Reads YouTube URLs strictly from code (DEFAULT_DATA), trimmed and deduplicated
+    function extractCodeUrls(topic) {
+      const seen = new Set();
       const list = [];
-      if (Array.isArray(topic?.youtubeUrls)) {
-        topic.youtubeUrls.forEach(u => {
-          if (typeof u === 'string' && u.trim()) list.push(u.trim());
-        });
-      }
-      if (!list.length && typeof topic?.youtubeUrl === 'string' && topic.youtubeUrl.trim()) {
-        list.push(topic.youtubeUrl.trim());
-      }
+      const add = (val) => {
+        if (typeof val !== 'string') return;
+        const clean = val.trim();
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          list.push(clean);
+        }
+      };
+      if (Array.isArray(topic?.youtubeUrls)) topic.youtubeUrls.forEach(add);
+      if (typeof topic?.youtubeUrl === 'string') add(topic.youtubeUrl);
       return list;
     }
 
-    function normalizeSubjects(subjects) {
-      if (!Array.isArray(subjects)) return [];
-      return subjects.map(subj => ({
-        ...subj,
-        code: subj.code || 'B.TECH',
-        units: Array.isArray(subj.units)
-          ? subj.units.map(unit => ({
-              ...unit,
-              topics: Array.isArray(unit.topics)
-                ? unit.topics.map(topic => ({
-                    ...topic,
-                    done: Boolean(topic.done),
-                    youtubeUrls: extractUrls(topic)
-                  }))
-                : []
-            }))
-          : []
-      }));
+    // Reads ONLY user progress from localStorage (never reads any saved video URLs)
+    function readSavedProgress() {
+      const empty = {
+        activeSemesterId: null,
+        activeSubjects: {},
+        doneTopicIds: new Set(),
+        unitOpenMap: {}
+      };
+
+      const parseAnyFormat = (parsed) => {
+        if (!parsed || typeof parsed !== 'object') return null;
+
+        if (Array.isArray(parsed.doneTopicIds)) {
+          return {
+            activeSemesterId: typeof parsed.activeSemesterId === 'string' ? parsed.activeSemesterId : null,
+            activeSubjects: parsed.activeSubjects && typeof parsed.activeSubjects === 'object' ? parsed.activeSubjects : {},
+            doneTopicIds: new Set(parsed.doneTopicIds.filter(id => typeof id === 'string')),
+            unitOpenMap: parsed.unitOpenMap && typeof parsed.unitOpenMap === 'object' ? parsed.unitOpenMap : {}
+          };
+        }
+
+        if (Array.isArray(parsed.semesters)) {
+          const doneTopicIds = new Set();
+          const unitOpenMap = {};
+          const activeSubjects = {};
+          parsed.semesters.forEach(s => {
+            if (!s) return;
+            if (s.id && s.activeSubjectId) activeSubjects[s.id] = s.activeSubjectId;
+            (s.subjects || []).forEach(subj => {
+              (subj.units || []).forEach(u => {
+                if (u && u.id && typeof u.open === 'boolean') unitOpenMap[u.id] = u.open;
+                (u.topics || []).forEach(t => {
+                  if (t && t.id && t.done) doneTopicIds.add(t.id);
+                });
+              });
+            });
+          });
+          return {
+            activeSemesterId: typeof parsed.activeSemesterId === 'string' ? parsed.activeSemesterId : null,
+            activeSubjects,
+            doneTopicIds,
+            unitOpenMap
+          };
+        }
+
+        if (Array.isArray(parsed.subjects)) {
+          const doneTopicIds = new Set();
+          const unitOpenMap = {};
+          const activeSubjects = {};
+          if (parsed.activeId) activeSubjects['sem-3'] = parsed.activeId;
+          parsed.subjects.forEach(subj => {
+            (subj.units || []).forEach(u => {
+              if (u && u.id && typeof u.open === 'boolean') unitOpenMap[u.id] = u.open;
+              (u.topics || []).forEach(t => {
+                if (t && t.id && t.done) doneTopicIds.add(t.id);
+              });
+            });
+          });
+          return {
+            activeSemesterId: 'sem-3',
+            activeSubjects,
+            doneTopicIds,
+            unitOpenMap
+          };
+        }
+
+        return null;
+      };
+
+      for (const key of [STORAGE_KEY, ...LEGACY_KEYS]) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const result = parseAnyFormat(JSON.parse(raw));
+          if (result) return result;
+        } catch (err) {
+          console.warn(`Failed to read storage key ${key}:`, err);
+        }
+      }
+
+      return empty;
     }
 
     function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.semesters) && parsed.semesters.length) {
-            const byId = new Map(parsed.semesters.map(s => [s.id, s]));
-            const semesters = DEFAULT_DATA.semesters.map(defSem => {
-              const saved = byId.get(defSem.id);
-              if (!saved) return JSON.parse(JSON.stringify(defSem));
-              const subjects = Array.isArray(saved.subjects)
-                ? normalizeSubjects(saved.subjects)
-                : JSON.parse(JSON.stringify(defSem.subjects));
-              return {
-                ...defSem,
-                activeSubjectId: saved.activeSubjectId || subjects[0]?.id || '',
-                subjects
-              };
-            });
-            return {
-              activeSemesterId: byId.has(parsed.activeSemesterId) ? parsed.activeSemesterId : 'sem-3',
-              semesters
-            };
-          }
+      const progress = readSavedProgress();
+      const base = JSON.parse(JSON.stringify(DEFAULT_DATA));
+
+      const semIds = new Set(base.semesters.map(s => s.id));
+      base.activeSemesterId = progress.activeSemesterId && semIds.has(progress.activeSemesterId)
+        ? progress.activeSemesterId
+        : base.activeSemesterId;
+
+      base.semesters.forEach(sem => {
+        const savedSubjId = progress.activeSubjects[sem.id];
+        if (savedSubjId && sem.subjects.some(s => s.id === savedSubjId)) {
+          sem.activeSubjectId = savedSubjId;
+        } else {
+          sem.activeSubjectId = sem.subjects[0]?.id || '';
         }
-      } catch (err) {
-        console.warn('Failed to load v13 state:', err);
-      }
 
-      for (const legacyKey of LEGACY_KEYS) {
-        try {
-          const raw = localStorage.getItem(legacyKey);
-          if (!raw) continue;
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.subjects) && parsed.subjects.length) {
-            const migrated = JSON.parse(JSON.stringify(DEFAULT_DATA));
-            const sem3 = migrated.semesters.find(s => s.id === 'sem-3');
-            sem3.subjects = normalizeSubjects(parsed.subjects);
-            sem3.activeSubjectId = parsed.activeId || sem3.subjects[0]?.id || '';
-            migrated.activeSemesterId = 'sem-3';
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated)); } catch (_) {}
-            return migrated;
-          }
-        } catch (_) {}
-      }
+        sem.subjects.forEach(subj => {
+          subj.code = subj.code || 'B.TECH';
+          (subj.units || []).forEach(unit => {
+            if (Object.prototype.hasOwnProperty.call(progress.unitOpenMap, unit.id)) {
+              unit.open = Boolean(progress.unitOpenMap[unit.id]);
+            }
+            (unit.topics || []).forEach(topic => {
+              topic.done = progress.doneTopicIds.has(topic.id);
+              // YouTube links come strictly from code, never from browser storage
+              topic.youtubeUrls = extractCodeUrls(topic);
+            });
+          });
+        });
+      });
 
-      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      return base;
     }
 
     let state = loadState();
@@ -995,8 +1061,32 @@
     const activeVideoIndexByTopic = new Map();
     const mountedIframeKeys = new Set();
 
+    // Saves ONLY user progress; never writes any YouTube link to browser storage
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      const doneTopicIds = [];
+      const unitOpenMap = {};
+      const activeSubjects = {};
+
+      state.semesters.forEach(sem => {
+        if (sem.activeSubjectId) activeSubjects[sem.id] = sem.activeSubjectId;
+        (sem.subjects || []).forEach(subj => {
+          (subj.units || []).forEach(unit => {
+            unitOpenMap[unit.id] = Boolean(unit.open);
+            (unit.topics || []).forEach(topic => {
+              if (topic.done) doneTopicIds.push(topic.id);
+            });
+          });
+        });
+      });
+
+      const payload = {
+        activeSemesterId: state.activeSemesterId,
+        activeSubjects,
+        doneTopicIds,
+        unitOpenMap
+      };
+
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
     }
 
     function currentSemester() {
@@ -1006,18 +1096,6 @@
     function currentSubject() {
       const sem = currentSemester();
       return sem.subjects.find(s => s.id === sem.activeSubjectId) || sem.subjects[0] || null;
-    }
-
-    function findTopicById(topicId) {
-      for (const sem of state.semesters) {
-        for (const subj of sem.subjects || []) {
-          for (const unit of subj.units || []) {
-            const topic = (unit.topics || []).find(t => t.id === topicId);
-            if (topic) return { sem, subj, unit, topic };
-          }
-        }
-      }
-      return null;
     }
 
     function switchSemester(semId) {
@@ -1083,23 +1161,6 @@
       if (!topicId || Number.isNaN(parsedIdx) || parsedIdx < 0) return;
       activeVideoIndexByTopic.set(topicId, parsedIdx);
       mountedIframeKeys.add(`${topicId}:${parsedIdx}`);
-      render();
-    }
-
-    function saveTopicYoutubeLink(topicId, rawInput) {
-      const found = findTopicById(topicId);
-      if (!found) return;
-      const urls = String(rawInput || '')
-        .split(/[\n,]+/)
-        .map(u => u.trim())
-        .filter(Boolean);
-      found.topic.youtubeUrls = urls;
-      mountedIframeKeys.forEach(k => {
-        if (k.startsWith(`${topicId}:`)) mountedIframeKeys.delete(k);
-      });
-      activeVideoIndexByTopic.set(topicId, 0);
-      openTopicPanels.add(topicId);
-      saveState();
       render();
     }
 
@@ -1383,7 +1444,7 @@
 
       const select = document.getElementById('subject-select');
       select.innerHTML = sem.subjects.length
-        ? sem.subjects.map(s => `<option value="${s.id}" ${subj && s.id === subj.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')
+        ? sem.subjects.map(s => `<option value="${escapeHtml(s.id)}" ${subj && s.id === subj.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')
         : `<option value="">No subjects in ${escapeHtml(sem.label)}</option>`;
 
       const barsEl = document.getElementById('unit-bars');
@@ -1475,13 +1536,15 @@
         const topicsHtml = visibleTopics.length === 0
           ? `<div class="px-5 py-5 text-sm ui-muted text-stone-400">No topics in this view.</div>`
           : visibleTopics.map(topic => {
-              const isYtOpen = openTopicPanels.has(topic.id);
               const urls = Array.isArray(topic.youtubeUrls) ? topic.youtubeUrls : [];
               const videos = urls.map(u => parseYoutubeInfo(u)).filter(Boolean);
+              const hasVideos = videos.length > 0;
+              const isYtOpen = hasVideos && openTopicPanels.has(topic.id);
               const rawIdx = activeVideoIndexByTopic.get(topic.id) || 0;
-              const activeIdx = videos.length ? Math.min(rawIdx, videos.length - 1) : 0;
+              const activeIdx = hasVideos ? Math.min(rawIdx, videos.length - 1) : 0;
               const activeVideo = videos[activeIdx] || null;
               const isMounted = activeVideo && activeVideo.embedUrl && mountedIframeKeys.has(`${topic.id}:${activeIdx}`);
+              const cbId = `cb-${escapeHtml(topic.id)}`;
 
               return `
                 <div
@@ -1491,34 +1554,41 @@
                   <div class="flex items-start justify-between gap-2.5 sm:gap-3.5">
                     <div class="flex items-start gap-2.5 sm:gap-3.5 min-w-0 flex-1">
                       <input
+                        id="${cbId}"
                         type="checkbox"
                         class="topic-check mt-0.5"
                         data-unit-id="${escapeHtml(unit.id)}"
                         data-topic-id="${escapeHtml(topic.id)}"
                         ${topic.done ? 'checked' : ''}
                       />
-                      <button type="button" data-yt-toggle="${escapeHtml(topic.id)}" class="flex-1 min-w-0 text-left">
-                        <span class="text-sm sm:text-[15px] leading-snug ${topic.done ? 'ui-muted text-stone-500' : ''}">
-                          ${escapeHtml(topic.title)}
-                        </span>
-                      </button>
+                      ${hasVideos ? `
+                        <button type="button" data-yt-toggle="${escapeHtml(topic.id)}" class="flex-1 min-w-0 text-left">
+                          <span class="text-sm sm:text-[15px] leading-snug ${topic.done ? 'ui-muted text-stone-500' : ''}">
+                            ${escapeHtml(topic.title)}
+                          </span>
+                        </button>
+                      ` : `
+                        <label for="${cbId}" class="flex-1 min-w-0 text-left cursor-pointer">
+                          <span class="text-sm sm:text-[15px] leading-snug ${topic.done ? 'ui-muted text-stone-500' : ''}">
+                            ${escapeHtml(topic.title)}
+                          </span>
+                        </label>
+                      `}
                     </div>
 
-                    <button
-                      type="button"
-                      data-yt-toggle="${escapeHtml(topic.id)}"
-                      class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
-                        videos.length
-                          ? 'bg-red-50 text-[#dc2626] hover:bg-red-100'
-                          : 'ui-pill-idle bg-stone-100 text-stone-600 hover:bg-stone-200'
-                      }"
-                    >
-                      ${videos.length ? `YT (${videos.length})` : '+ Link'}
-                    </button>
+                    ${hasVideos ? `
+                      <button
+                        type="button"
+                        data-yt-toggle="${escapeHtml(topic.id)}"
+                        class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-red-50 text-[#dc2626] hover:bg-red-100"
+                      >
+                        YT (${videos.length})
+                      </button>
+                    ` : ''}
                   </div>
 
-                  <div class="topic-yt-panel pt-2.5 pl-0 sm:pl-9 space-y-2.5">
-                    ${activeVideo ? `
+                  ${activeVideo ? `
+                    <div class="topic-yt-panel pt-2.5 pl-0 sm:pl-9 space-y-2.5">
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         ${videos.length > 1 ? `
                           <div class="flex flex-wrap items-center gap-1.5">
@@ -1589,22 +1659,8 @@
                           </div>
                         `}
                       </div>
-                    ` : `
-                      <div class="text-xs ui-muted text-stone-400">No video set yet. Paste a YouTube link below.</div>
-                    `}
-
-                    <form data-yt-form="${escapeHtml(topic.id)}" class="flex flex-wrap items-center gap-2 max-w-[520px]">
-                      <input
-                        type="url"
-                        value="${escapeHtml(urls.join(', '))}"
-                        placeholder="https://www.youtube.com/watch?v=... (comma for multiple)"
-                        class="ui-input flex-1 min-w-[220px] px-3 py-1.5 rounded-lg border border-stone-200 text-xs outline-none focus:border-red-500"
-                      />
-                      <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#0b0d11] hover:bg-[#dc2626] text-white text-xs font-semibold transition">
-                        Save Link
-                      </button>
-                    </form>
-                  </div>
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('');
@@ -1660,7 +1716,7 @@
       const sem = currentSemester();
       const topSemSelect = document.getElementById('top-sem-select');
       topSemSelect.innerHTML = state.semesters
-        .map(s => `<option value="${s.id}" ${s.id === sem.id ? 'selected' : ''}>${escapeHtml(s.title)}</option>`)
+        .map(s => `<option value="${escapeHtml(s.id)}" ${s.id === sem.id ? 'selected' : ''}>${escapeHtml(s.title)}</option>`)
         .join('');
 
       const isHome = currentView === 'home';
@@ -1721,14 +1777,6 @@
       const cb = e.target.closest('input.topic-check[type="checkbox"]');
       if (!cb) return;
       toggleTopic(cb.dataset.unitId, cb.dataset.topicId);
-    });
-
-    unitsListEl.addEventListener('submit', e => {
-      const form = e.target.closest('[data-yt-form]');
-      if (!form) return;
-      e.preventDefault();
-      const input = form.querySelector('input[type="url"]');
-      saveTopicYoutubeLink(form.dataset.ytForm, input ? input.value : '');
     });
 
     unitsListEl.addEventListener('click', e => {
