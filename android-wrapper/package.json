@@ -1,0 +1,16 @@
+{
+  "name": "studyvault-android",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Capacitor Android wrapper for StudyVault (loads live GitHub Pages URL with isolated app storage).",
+  "scripts": {
+    "cap:add": "cap add android",
+    "cap:sync": "cap sync android",
+    "cap:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  }
+}

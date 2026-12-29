@@ -1,0 +1,21 @@
+{
+  "appId": "com.gautam.studyvault",
+  "appName": "StudyVault",
+  "webDir": "www",
+  "server": {
+    "url": "https://gautam4010.github.io/btech_journey/",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#0b0d11",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DEFAULT",
+      "hidden": false
+    }
+  }
+}
