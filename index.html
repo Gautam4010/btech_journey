@@ -300,6 +300,10 @@
       border-color: rgba(251, 191, 36, 0.28);
       color: #fcd34d;
     }
+    body.theme-dark .storage-box {
+      background-color: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
 
     @keyframes toastIn {
       from { opacity: 0; transform: translate(-50%, 10px); }
@@ -876,10 +880,17 @@
       </div>
       <div class="text-xs ui-muted text-stone-600 leading-relaxed space-y-2">
         <p>Built by <b>Gautam Kumar Mahto</b> (B.Tech CSE, Jharkhand) for fast semester syllabus tracking.</p>
+        <div id="about-storage-box" class="storage-box rounded-xl bg-stone-50 border border-stone-200/80 p-3 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-[11px] uppercase tracking-wide">Active Storage</span>
+            <span id="about-storage-mode" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-700 menu-badge-green">Checking...</span>
+          </div>
+          <div id="about-storage-detail" class="text-[11px] ui-muted text-stone-500 leading-snug">Calculating local storage usage...</div>
+        </div>
         <ul class="list-disc list-inside space-y-1">
           <li>YouTube, Notes &amp; PYQ links are curated strictly in code so every student sees the same resources.</li>
-          <li>Your checkbox progress and settings stay locally in your browser.</li>
-          <li>Use <b>Export Progress</b> in the menu to back up before changing phones.</li>
+          <li>Installed app uses <b>persistent phone storage</b> (offline ready); browser tab uses <b>browser storage</b>.</li>
+          <li>Use <b>Export Progress</b> in the menu to move or back up progress between browser &amp; installed app.</li>
         </ul>
       </div>
       <button id="about-modal-ok" type="button" class="w-full py-2.5 rounded-xl bg-[#0b0d11] hover:bg-[#dc2626] text-white text-xs font-semibold transition">Close</button>
@@ -3084,9 +3095,69 @@
 
     // About Modal
     const aboutModal = document.getElementById('about-modal');
+    const aboutStorageMode = document.getElementById('about-storage-mode');
+    const aboutStorageDetail = document.getElementById('about-storage-detail');
+
+    function getStudyVaultLocalBytes() {
+      try {
+        let total = 0;
+        [STORAGE_KEY, SETTINGS_KEY, THEME_KEY].forEach((k) => {
+          const val = localStorage.getItem(k);
+          if (val) total += k.length + val.length;
+        });
+        return total;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function formatBytesCompact(bytes) {
+      if (!bytes || bytes <= 0) return '0 KB';
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    async function updateStorageInfo() {
+      if (!aboutStorageMode || !aboutStorageDetail) return;
+      const standalone = isStandaloneMode();
+      let persisted = false;
+      let estUsage = 0;
+
+      if (navigator.storage) {
+        try {
+          if (typeof navigator.storage.persisted === 'function') {
+            persisted = Boolean(await navigator.storage.persisted());
+          }
+        } catch (_) {}
+        try {
+          if (typeof navigator.storage.estimate === 'function') {
+            const est = await navigator.storage.estimate();
+            if (est && typeof est.usage === 'number') estUsage = est.usage;
+          }
+        } catch (_) {}
+      }
+
+      const localBytes = getStudyVaultLocalBytes();
+      if (standalone) {
+        aboutStorageMode.textContent = persisted ? 'Phone Storage · Persistent' : 'Phone App Storage';
+        aboutStorageMode.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 menu-badge-green';
+        aboutStorageDetail.textContent = `Installed app mode active · Progress: ${formatBytesCompact(localBytes)}` +
+          (estUsage > 0 ? ` · Offline app cache: ${formatBytesCompact(estUsage)}` : '') +
+          '. iPhone pe browser aur app storage alag hota hai.';
+      } else {
+        aboutStorageMode.textContent = 'Browser Storage';
+        aboutStorageMode.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 menu-badge-amber';
+        aboutStorageDetail.textContent = `Browser mode active · Progress: ${formatBytesCompact(localBytes)}` +
+          (estUsage > 0 ? ` · Browser cache: ${formatBytesCompact(estUsage)}` : '') +
+          '. App install karne par persistent phone storage request hogi.';
+      }
+    }
+
     function openAboutModal() {
       closeMoreMenu();
       if (aboutModal) aboutModal.classList.remove('hidden');
+      updateStorageInfo();
     }
     function closeAboutModal() {
       if (aboutModal) aboutModal.classList.add('hidden');
@@ -3277,7 +3348,25 @@
         installMenuBadge.className = 'menu-badge-red text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-[#dc2626]';
       }
     }
+    async function requestAppStorageIfInstalled(forceRequest = false) {
+      if (!forceRequest && !isStandaloneMode()) return false;
+      try {
+        if (navigator.storage && typeof navigator.storage.persist === 'function') {
+          const already = typeof navigator.storage.persisted === 'function'
+            ? await navigator.storage.persisted()
+            : false;
+          if (already) return true;
+          return Boolean(await navigator.storage.persist());
+        }
+      } catch (_) {}
+      return false;
+    }
+
     syncInstallMenuState();
+    // Installed PWA mode mein automatically phone ki persistent storage request karein
+    if (isStandaloneMode()) {
+      requestAppStorageIfInstalled(true);
+    }
 
     if (installBtn) {
       installBtn.addEventListener('click', async () => {
@@ -3307,7 +3396,8 @@
       deferredInstallPrompt = null;
       syncInstallMenuState();
       closeInstallHelp();
-      showToast('StudyVault installed!');
+      requestAppStorageIfInstalled(true);
+      showToast('StudyVault installed! Phone storage ready.');
     });
 
     const installCloseBtn = document.getElementById('install-modal-close');
