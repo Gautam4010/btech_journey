@@ -323,6 +323,20 @@
     body.theme-dark .profile-color-dot.is-active {
       outline-color: #f87171;
     }
+    body.theme-dark .extra-section-card {
+      background-color: #141924;
+      border-color: rgba(167, 139, 250, 0.22);
+    }
+    body.theme-dark .extra-badge {
+      background-color: rgba(139, 92, 246, 0.22);
+      color: #ddd6fe;
+    }
+    .extra-section-card.is-closed .unit-collapse {
+      grid-template-rows: 0fr;
+    }
+    .extra-section-card.is-closed .unit-chevron {
+      transform: rotate(180deg);
+    }
 
     @keyframes toastIn {
       from { opacity: 0; transform: translate(-50%, 10px); }
@@ -784,6 +798,9 @@
 
           <div id="units-list" class="space-y-4 pt-1"></div>
 
+          <!-- Subject-wise Extra Videos & Playlists (separate from college syllabus %) -->
+          <div id="subject-extra-section" class="hidden pt-1"></div>
+
           <div class="sub-card rounded-2xl border border-stone-200/90 bg-white px-5 py-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
             <span class="text-sm font-semibold">Notes</span>
           </div>
@@ -1046,6 +1063,7 @@
     // Local (file:// ya localhost) pe open hone par Share Link is public GitHub Pages URL ko use karega
     const PUBLIC_SITE_URL = 'https://gautam4010.github.io/btech_journey/';
     const STORAGE_KEY = 'studyvault_progress_only_v14';
+    const EXTRA_PROGRESS_KEY = 'studyvault_extra_progress_v1';
     const SETTINGS_KEY = 'studyvault_settings_v1';
     const PROFILE_KEY = 'studyvault_profile_v1';
     const THEME_KEY = 'studyvault_theme_v1';
@@ -1078,6 +1096,13 @@
     //      pyqUrls:   [{ label: '2024 End-Sem PYQ', url: 'https://drive.google.com/...' }]
     //    (Single string `notesUrl` / `pyqUrl` bhi chalega!)
     //
+    // 3) Extra Videos & Full YouTube Playlists (subject level — syllabus % se ALAG!):
+    //      extraVideos: [
+    //        { id: 'nt-ex-1', title: 'Full One-Shot', url: 'https://youtu.be/VIDEO_ID' },
+    //        { id: 'nt-ex-pl', group: 'Playlist', title: 'Complete Playlist', url: 'https://www.youtube.com/playlist?list=PL...' }
+    //      ]
+    //    (Plain URL string bhi chalega: 'https://youtu.be/...' ya playlist URL)
+    //
     // Browser se koi link add/edit nahi kar sakta, aur localStorage mein koi
     // video / notes / PYQ link save nahi hota. Sabhi users ko yehi dikhenge.
     // =========================================================================
@@ -1091,6 +1116,10 @@
         ],
         pyqUrls: [
           // { label: '2024 End-Sem PYQ', url: 'https://drive.google.com/...' }
+        ],
+        extraVideos: [
+          // { id: 'psqt-ex-1', group: 'One-Shot', title: 'PSQT Full Revision', url: 'https://youtu.be/VIDEO_ID' }
+          // { id: 'psqt-ex-pl1', group: 'Playlist', title: 'Complete PSQT Playlist', url: 'https://www.youtube.com/playlist?list=PL...' }
         ],
         units: [
           {
@@ -1152,6 +1181,18 @@
         code: 'EC-302',
         notesUrls: [],
         pyqUrls: [],
+        extraVideos: [
+          {
+            id: 'ss-ex-pl1',
+            group: 'Playlist',
+            title: 'Signals and Systems',
+            author: 'Engineers ki Pathshala by Umesh Dhande',
+            thumbUrl: 'https://i.ytimg.com/vi/ftKIWPBMWKs/hqdefault.jpg',
+            url: 'https://youtube.com/playlist?list=PL9RcWoqXmzaIG-RWneeqDJ-FCt66S15pl&si=bJOuhT8R0aWfILTB'
+          }
+          // Single video bhi yahan add kar sakte hain:
+          // { id: 'ss-ex-v1', group: 'Video', title: 'Signals One-Shot Revision', url: 'https://youtu.be/VIDEO_ID' }
+        ],
         units: [
           {
             id: 'ss-u1',
@@ -1159,11 +1200,11 @@
             title: 'Introduction to Signals & LTI Systems',
             open: true,
             topics: [
-              { id: 'ss-1-1', title: 'Introduction: Integrated approach for continuous and discrete-time cases', done: false, youtubeUrls: [] },
+              { id: 'ss-1-1', title: 'Introduction: Integrated approach for continuous and discrete-time cases', done: false, youtubeUrls: ['https://youtu.be/ftKIWPBMWKs?si=l7g98WhzItvCVvpZ'] },
               { id: 'ss-1-2', title: 'Classification of signals: Continuous/Discrete time, Even/Odd, Periodic/Nonperiodic', done: false, youtubeUrls: [] },
               { id: 'ss-1-3', title: 'Deterministic/Random signals and Energy/Power signals', done: false, youtubeUrls: [] },
-              { id: 'ss-1-4', title: 'Basic operations on signals and Basic (Continuous/Discrete) signals', done: false, youtubeUrls: [] },
-              { id: 'ss-1-5', title: 'Systems (Continuous/Discrete): Representation and Classification (Linear/Nonlinear, Causal/Noncausal)', done: false, youtubeUrls: [] },
+              { id: 'ss-1-4', title: 'Basic operations on signals and Basic (Continuous/Discrete) signals', done: false, youtubeUrls: ['https://youtu.be/x5qRAihZRks?si=lZDND_6IF_-kY8xh'] },
+              { id: 'ss-1-5', title: 'Systems (Continuous/Discrete): Representation and Classification (Linear/Nonlinear, Causal/Noncausal)', done: false, youtubeUrls: ['https://youtu.be/KWXEwYCoL2U?si=rkEPsZggA9HWIGoZ'] },
               { id: 'ss-1-6', title: 'Time invariant/Time variant, with/without memory, BIBO stability, Feedback system', done: false, youtubeUrls: [] },
               { id: 'ss-1-7', title: 'LTI system – Response of LTI system, Convolution, Properties (Continuous/Discrete)', done: false, youtubeUrls: [] }
             ]
@@ -1201,6 +1242,12 @@
         code: 'EE-303',
         notesUrls: [],
         pyqUrls: [],
+        extraVideos: [
+          // Single video:
+          // { id: 'psys-ex-v1', group: 'Video', title: 'Power System One-Shot', url: 'https://youtu.be/VIDEO_ID' }
+          // Full playlist:
+          // { id: 'psys-ex-pl1', group: 'Playlist', title: 'Power System Playlist', url: 'https://youtube.com/playlist?list=PL...' }
+        ],
         units: [
           {
             id: 'psys-u1',
@@ -1335,6 +1382,10 @@
         pyqUrls: [
           'https://drive.google.com/drive/folders/1OxMFlOeZaMhE3SzyF3uAIrfevJVswIx8?usp=sharing'
         ],
+        extraVideos: [
+          // { id: 'nt-ex-1', group: 'One-Shot', title: 'Network Theory Full Course', url: 'https://youtu.be/VIDEO_ID' }
+          // { id: 'nt-ex-pl1', group: 'Playlist', title: 'Complete Playlist', url: 'https://www.youtube.com/playlist?list=PL...' }
+        ],
         units: [
           {
             id: 'nt-m1',
@@ -1424,6 +1475,12 @@
         code: 'CS-305',
         notesUrls: [],
         pyqUrls: [],
+        extraVideos: [
+          // Single video:
+          // { id: 'dsapy-ex-v1', group: 'Video', title: 'DSA with Python One-Shot', url: 'https://youtu.be/VIDEO_ID' }
+          // Full playlist:
+          // { id: 'dsapy-ex-pl1', group: 'Playlist', title: 'DSA with Python Playlist', url: 'https://youtube.com/playlist?list=PL...' }
+        ],
         units: [
           {
             id: 'dsapy-u1',
@@ -1495,6 +1552,12 @@
             id: 's1-m1',
             name: 'Engineering Mathematics I',
             code: 'MA-101',
+            notesUrls: [],
+            pyqUrls: [],
+            extraVideos: [
+              // { id: 's1-m1-ex-v1', group: 'Video', title: 'Maths I One-Shot', url: 'https://youtu.be/VIDEO_ID' }
+              // { id: 's1-m1-ex-pl1', group: 'Playlist', title: 'Maths I Playlist', url: 'https://youtube.com/playlist?list=PL...' }
+            ],
             units: [
               { id: 's1-m1-u1', number: 1, title: 'Differential Calculus & Series', open: true, topics: [{ id: 's1-m1-1', title: 'Taylor & Maclaurin series', done: false, youtubeUrls: [] }] }
             ]
@@ -1505,6 +1568,12 @@
             id: 's2-m2',
             name: 'Engineering Mathematics II',
             code: 'MA-201',
+            notesUrls: [],
+            pyqUrls: [],
+            extraVideos: [
+              // { id: 's2-m2-ex-v1', group: 'Video', title: 'Maths II One-Shot', url: 'https://youtu.be/VIDEO_ID' }
+              // { id: 's2-m2-ex-pl1', group: 'Playlist', title: 'Maths II Playlist', url: 'https://youtube.com/playlist?list=PL...' }
+            ],
             units: [
               { id: 's2-m2-u1', number: 1, title: 'Matrices & Eigenvalues', open: true, topics: [{ id: 's2-m2-1', title: 'Rank & linear systems', done: false, youtubeUrls: [] }] }
             ]
@@ -1647,6 +1716,67 @@
       }));
     }
 
+    // Reads code-locked subject-level extraVideos (supports video or full YouTube playlist URLs)
+    function extractExtraVideos(subj) {
+      const raw = [];
+      if (Array.isArray(subj?.extraVideos)) raw.push(...subj.extraVideos);
+      const out = [];
+      raw.forEach((item, idx) => {
+        if (typeof item === 'string') {
+          const url = normalizeExternalUrl(item);
+          if (!url) return;
+          const info = parseYoutubeInfo(url);
+          out.push({
+            id: `${subj.id}-extra-${idx + 1}`,
+            title: info && info.isPlaylist ? `Extra Playlist ${idx + 1}` : `Extra Video ${idx + 1}`,
+            author: '',
+            thumbUrl: '',
+            group: info && info.isPlaylist ? 'Playlist' : 'Video',
+            url
+          });
+        } else if (item && typeof item === 'object' && typeof item.url === 'string') {
+          const url = normalizeExternalUrl(item.url);
+          if (!url) return;
+          const info = parseYoutubeInfo(url);
+          const customId = typeof item.id === 'string' && item.id.trim()
+            ? item.id.trim()
+            : `${subj.id}-extra-${idx + 1}`;
+          out.push({
+            id: customId,
+            title: String(item.title || '').trim() || (info && info.isPlaylist ? `Extra Playlist ${idx + 1}` : `Extra Video ${idx + 1}`),
+            author: String(item.author || '').trim(),
+            thumbUrl: item.thumbUrl ? normalizeExternalUrl(item.thumbUrl) : '',
+            group: String(item.group || '').trim() || (info && info.isPlaylist ? 'Playlist' : 'Video'),
+            url
+          });
+        }
+      });
+      return out;
+    }
+
+    function readSavedExtraProgress() {
+      try {
+        const raw = localStorage.getItem(EXTRA_PROGRESS_KEY);
+        if (!raw) return { doneExtraIds: new Set(), openExtraSubjects: {} };
+        const parsed = JSON.parse(raw);
+        return {
+          doneExtraIds: new Set(Array.isArray(parsed?.doneExtraIds) ? parsed.doneExtraIds.filter(id => typeof id === 'string') : []),
+          openExtraSubjects: parsed?.openExtraSubjects && typeof parsed.openExtraSubjects === 'object' ? parsed.openExtraSubjects : {}
+        };
+      } catch (_) {
+        return { doneExtraIds: new Set(), openExtraSubjects: {} };
+      }
+    }
+
+    function saveExtraProgress() {
+      try {
+        localStorage.setItem(EXTRA_PROGRESS_KEY, JSON.stringify({
+          doneExtraIds: [...extraProgress.doneExtraIds],
+          openExtraSubjects: extraProgress.openExtraSubjects
+        }));
+      } catch (_) {}
+    }
+
     // Reads YouTube URLs strictly from code (DEFAULT_DATA), trimmed and non-empty
     function extractCodeUrls(topic) {
       const list = [];
@@ -1769,6 +1899,7 @@
           // Notes & PYQ links come strictly from code, never from browser storage
           subj.notesUrls = extractResourceLinks(subj, 'notesUrls', 'notesUrl', 'Notes PDF');
           subj.pyqUrls = extractResourceLinks(subj, 'pyqUrls', 'pyqUrl', 'PYQ PDF');
+          subj.extraVideos = extractExtraVideos(subj);
           (subj.units || []).forEach(unit => {
             if (Object.prototype.hasOwnProperty.call(progress.unitOpenMap, unit.id)) {
               unit.open = Boolean(progress.unitOpenMap[unit.id]);
@@ -1788,6 +1919,11 @@
     }
 
     let state = loadState();
+    let extraProgress = readSavedExtraProgress();
+    const mountedExtraIframeIds = new Set();
+    let extraFilterMode = 'all'; // 'all' | 'video' | 'playlist'
+    const playlistMetaCache = new Map();
+    const playlistMetaRequested = new Set();
     let currentView = 'home';
     let filterMode = 'all';
     let searchQuery = '';
@@ -1856,6 +1992,7 @@
     function switchSubject(subjId, openTracker = false) {
       const sem = currentSemester();
       sem.activeSubjectId = subjId;
+      extraFilterMode = 'all';
       if (openTracker) currentView = 'tracker';
       saveState();
       render();
@@ -1935,14 +2072,34 @@
         if (/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
           return {
             videoId,
+            playlistId: '',
+            isPlaylist: false,
             thumbUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
             embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`,
             watchUrl: `https://www.youtube.com/watch?v=${videoId}`
           };
         }
+
+        // Full YouTube playlist support (youtube.com/playlist?list=PL...)
+        const listId = parsed.searchParams.get('list') || '';
+        if (
+          (host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtube-nocookie.com') &&
+          /^[A-Za-z0-9_-]{8,64}$/.test(listId)
+        ) {
+          return {
+            videoId: '',
+            playlistId: listId,
+            isPlaylist: true,
+            thumbUrl: '',
+            embedUrl: `https://www.youtube.com/embed/videoseries?list=${listId}&autoplay=1`,
+            watchUrl: `https://www.youtube.com/playlist?list=${listId}`
+          };
+        }
       } catch (_) {}
       return {
         videoId: '',
+        playlistId: '',
+        isPlaylist: false,
         thumbUrl: '',
         embedUrl: '',
         watchUrl: withScheme
@@ -1993,6 +2150,7 @@
       let total = 0, done = 0, videos = 0;
       let notes = Array.isArray(subj.notesUrls) ? subj.notesUrls.length : 0;
       let pyqs = Array.isArray(subj.pyqUrls) ? subj.pyqUrls.length : 0;
+      const extraCount = Array.isArray(subj.extraVideos) ? subj.extraVideos.length : 0;
       (subj.units || []).forEach(u => {
         (u.topics || []).forEach(t => {
           total += 1;
@@ -2003,7 +2161,7 @@
         });
       });
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-      return { total, done, videos, notes, pyqs, resources: notes + pyqs, pct, unitsCount: (subj.units || []).length };
+      return { total, done, videos, notes, pyqs, extraCount, resources: notes + pyqs, pct, unitsCount: (subj.units || []).length };
     }
 
     function getSemesterStats(sem) {
@@ -2310,7 +2468,8 @@
           examDate: settings.examDate || '',
           examLabel: settings.examLabel || ''
         },
-        profile: studentProfile ? { ...studentProfile } : null
+        profile: studentProfile ? { ...studentProfile } : null,
+        extraDoneIds: [...extraProgress.doneExtraIds]
       };
 
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -2381,6 +2540,11 @@
           if (parsed.profile && typeof parsed.profile === 'object' && typeof parsed.profile.name === 'string' && parsed.profile.name.trim()) {
             studentProfile = sanitizeProfile(parsed.profile);
             saveProfile();
+          }
+
+          if (Array.isArray(parsed.extraDoneIds)) {
+            extraProgress.doneExtraIds = new Set(parsed.extraDoneIds.filter(id => typeof id === 'string'));
+            saveExtraProgress();
           }
 
           saveState();
@@ -2512,6 +2676,7 @@
                 ${st.videos > 0 ? `<span>•</span><span class="text-[#dc2626] font-semibold">${st.videos} Videos</span>` : ''}
                 ${st.notes > 0 ? `<span>•</span><span class="text-sky-600 font-semibold">${st.notes} Notes</span>` : ''}
                 ${st.pyqs > 0 ? `<span>•</span><span class="text-amber-600 font-semibold">${st.pyqs} PYQ</span>` : ''}
+                ${st.extraCount > 0 ? `<span>•</span><span class="text-violet-600 font-semibold">${st.extraCount} Extra</span>` : ''}
               </div>
             </div>
 
@@ -2550,12 +2715,17 @@
 
       const barsEl = document.getElementById('unit-bars');
       const listEl = document.getElementById('units-list');
+      const extraSectionEl = document.getElementById('subject-extra-section');
       const subjResEl = document.getElementById('subject-resources');
 
       if (!subj) {
         barsEl.innerHTML = '';
         subjResEl.innerHTML = '';
         subjResEl.classList.add('hidden');
+        if (extraSectionEl) {
+          extraSectionEl.innerHTML = '';
+          extraSectionEl.classList.add('hidden');
+        }
         document.getElementById('continue-label').textContent = `${sem.title} · Empty`;
         document.getElementById('continue-topic').textContent = 'Add subjects to this semester in DEFAULT_DATA';
         listEl.innerHTML = `<div class="text-center py-12 text-sm ui-muted text-stone-500 border border-dashed border-stone-200/70 rounded-2xl">No subjects configured for ${escapeHtml(sem.title)} yet.</div>`;
@@ -2926,6 +3096,229 @@
         <div class="text-center py-10 text-sm ui-muted text-stone-400 border border-dashed border-stone-200/70 rounded-2xl">
           No matching topics found.
         </div>
+      `;
+
+      renderSubjectExtraSection(subj);
+    }
+
+    function fetchPlaylistMetaIfNeeded(items) {
+      if (typeof fetch !== 'function') return;
+      items.forEach((item) => {
+        const info = parseYoutubeInfo(item.url);
+        if (!info || !info.isPlaylist || !info.watchUrl) return;
+        if (item.thumbUrl && item.author) return;
+        if (playlistMetaRequested.has(info.watchUrl)) return;
+        playlistMetaRequested.add(info.watchUrl);
+        fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(info.watchUrl)}&format=json`)
+          .then((res) => (res && res.ok ? res.json() : null))
+          .then((data) => {
+            if (!data) return;
+            const safeThumb = data.thumbnail_url ? normalizeExternalUrl(data.thumbnail_url) : '';
+            const safeAuthor = data.author_name ? String(data.author_name).trim() : '';
+            if (!safeThumb && !safeAuthor) return;
+            playlistMetaCache.set(info.watchUrl, { thumbUrl: safeThumb, author: safeAuthor });
+            if (currentView === 'tracker') renderSubjectExtraSection(currentSubject());
+          })
+          .catch(() => {});
+      });
+    }
+
+    function renderSubjectExtraSection(subj) {
+      const container = document.getElementById('subject-extra-section');
+      if (!container) return;
+      const items = Array.isArray(subj?.extraVideos) ? subj.extraVideos : [];
+      if (!items.length) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        return;
+      }
+
+      fetchPlaylistMetaIfNeeded(items);
+
+      const isItemPlaylist = (item) => {
+        const info = parseYoutubeInfo(item.url);
+        return Boolean((info && info.isPlaylist) || /^playlist$/i.test(item.group || ''));
+      };
+      const videoCount = items.filter(it => !isItemPlaylist(it)).length;
+      const playlistCount = items.filter(it => isItemPlaylist(it)).length;
+
+      const visibleItems = items.filter((item) => {
+        if (extraFilterMode === 'playlist') return isItemPlaylist(item);
+        if (extraFilterMode === 'video') return !isItemPlaylist(item);
+        return true;
+      });
+
+      const doneCount = items.filter(it => extraProgress.doneExtraIds.has(it.id)).length;
+      const pct = Math.round((doneCount / items.length) * 100);
+      const isComplete = doneCount === items.length;
+      const isOpen = Object.prototype.hasOwnProperty.call(extraProgress.openExtraSubjects, subj.id)
+        ? Boolean(extraProgress.openExtraSubjects[subj.id])
+        : true;
+      const barColor = isComplete ? 'bg-[#16a34a]' : 'bg-violet-600';
+      const pillStyle = isComplete
+        ? 'bg-emerald-50 text-[#16a34a] border border-emerald-200/80'
+        : 'extra-badge bg-violet-50 text-violet-700 border border-violet-200/80';
+
+      const filterPills = [
+        { key: 'all', label: `All (${items.length})` },
+        { key: 'video', label: `Videos (${videoCount})` },
+        { key: 'playlist', label: `Playlists (${playlistCount})` }
+      ].map(p => `
+        <button
+          type="button"
+          data-extra-filter="${p.key}"
+          class="px-3 py-1 rounded-lg text-[11px] font-semibold transition ${
+            extraFilterMode === p.key ? 'bg-violet-600 text-white shadow-sm' : 'ui-pill-idle bg-stone-100 text-stone-700'
+          }"
+        >${p.label}</button>
+      `).join('');
+
+      const cardsHtml = visibleItems.map((item) => {
+        const info = parseYoutubeInfo(item.url) || { videoId: '', isPlaylist: false, thumbUrl: '', embedUrl: '', watchUrl: item.url };
+        const cached = playlistMetaCache.get(info.watchUrl) || {};
+        const thumbUrl = item.thumbUrl || info.thumbUrl || cached.thumbUrl || '';
+        const author = item.author || cached.author || '';
+        const isPlaylist = isItemPlaylist(item);
+        const isDone = extraProgress.doneExtraIds.has(item.id);
+        const isMounted = mountedExtraIframeIds.has(item.id);
+        const isPlayable = Boolean(info.embedUrl);
+        const badgeLabel = item.group || (isPlaylist ? 'Playlist' : 'Video');
+
+        return `
+          <article class="sub-card rounded-2xl border border-stone-200/80 bg-stone-50/40 overflow-hidden flex flex-col justify-between">
+            ${isPlayable ? `
+              <div class="relative w-full aspect-video bg-stone-950">
+                ${isMounted ? `
+                  <iframe
+                    src="${escapeHtml(info.embedUrl)}"
+                    title="${escapeHtml(item.title)}"
+                    class="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen
+                  ></iframe>
+                ` : thumbUrl ? `
+                  <button
+                    type="button"
+                    data-extra-play="${escapeHtml(item.id)}"
+                    aria-label="Play ${escapeHtml(item.title)}"
+                    class="group relative w-full h-full block text-left"
+                  >
+                    <img
+                      src="${escapeHtml(thumbUrl)}"
+                      alt="${escapeHtml(item.title)} thumbnail"
+                      loading="lazy"
+                      class="w-full h-full object-cover group-hover:scale-[1.03] transition duration-200"
+                    />
+                    <span class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/25 group-hover:from-black/80 transition flex items-center justify-center">
+                      <span class="w-14 h-10 rounded-xl bg-[#dc2626] text-white flex items-center justify-center shadow-xl group-hover:scale-105 transition">
+                        <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                      </span>
+                    </span>
+                    <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${
+                      isPlaylist ? 'bg-violet-600 text-white' : 'bg-[#dc2626] text-white'
+                    }">${escapeHtml(badgeLabel)}</span>
+                    ${isPlaylist ? `
+                      <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-black/75 text-white inline-flex items-center gap-1">
+                        <span>☰</span><span>Play Playlist</span>
+                      </span>
+                    ` : ''}
+                  </button>
+                ` : `
+                  <button
+                    type="button"
+                    data-extra-play="${escapeHtml(item.id)}"
+                    aria-label="Play ${escapeHtml(item.title)}"
+                    class="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center text-white"
+                    style="background: linear-gradient(135deg, #161922 0%, #2a1218 55%, #0b0d11 100%);"
+                  >
+                    <span class="w-12 h-12 rounded-2xl bg-[#dc2626] text-white flex items-center justify-center shadow-lg">
+                      <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                    </span>
+                    <span class="text-xs font-bold tracking-wide uppercase text-red-200">${isPlaylist ? 'Full YouTube Playlist' : 'YouTube Video'}</span>
+                    <span class="text-[11px] text-stone-300">Tap to play embedded</span>
+                  </button>
+                `}
+              </div>
+            ` : ''}
+
+            <div class="p-3.5 space-y-2.5">
+              <div class="flex items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  class="topic-check mt-0.5"
+                  data-extra-check="${escapeHtml(item.id)}"
+                  ${isDone ? 'checked' : ''}
+                  aria-label="Mark ${escapeHtml(item.title)} as watched"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-bold leading-snug ${isDone ? 'line-through opacity-60' : ''}">${escapeHtml(item.title)}</div>
+                  ${author ? `<div class="text-[11px] ui-muted text-stone-500 truncate mt-0.5">${escapeHtml(author)}</div>` : ''}
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <span class="text-[11px] ui-muted text-stone-500">${isMounted ? 'Not playing? Open on YT →' : (isDone ? 'Watched ✓' : 'Tap thumbnail to play')}</span>
+                <a
+                  href="${escapeHtml(info.watchUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg pill-yt bg-red-50 hover:bg-red-100 text-[#dc2626] text-[11px] font-semibold transition"
+                >
+                  <span>Open on YT</span>
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      container.classList.remove('hidden');
+      container.innerHTML = `
+        <section class="extra-section-card ${isOpen ? '' : 'is-closed'} rounded-2xl border border-violet-200/90 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden">
+          <button
+            type="button"
+            data-extra-toggle="${escapeHtml(subj.id)}"
+            class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 transition"
+          >
+            <div class="flex items-center gap-3.5 min-w-0 flex-1">
+              <span class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center text-sm font-extrabold shrink-0">▶</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-violet-600 leading-none">Extra · Not in syllabus %</div>
+                <div class="text-base sm:text-lg font-bold truncate mt-1">Extra Videos &amp; Playlists</div>
+                <div class="w-full max-w-xl h-1.5 rounded-full bg-stone-200/70 overflow-hidden mt-2">
+                  <div class="h-full rounded-full transition-all duration-300 ${barColor}" style="width:${pct}%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums ${pillStyle}">${doneCount}/${items.length}</span>
+              <svg class="unit-chevron w-4 h-4 ui-muted text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m18 15-6-6-6 6" />
+              </svg>
+            </div>
+          </button>
+
+          <div class="unit-collapse">
+            <div class="unit-collapse-inner">
+              <div class="border-t border-stone-200/40 p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${filterPills}
+                </div>
+                ${cardsHtml ? `
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${cardsHtml}
+                  </div>
+                ` : `
+                  <div class="text-center py-6 text-xs ui-muted text-stone-400 border border-dashed border-stone-200/70 rounded-xl">
+                    No ${extraFilterMode === 'video' ? 'videos' : 'playlists'} added yet in this subject.
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </section>
       `;
     }
 
@@ -3533,7 +3926,7 @@
     function getStudyVaultLocalBytes() {
       try {
         let total = 0;
-        [STORAGE_KEY, SETTINGS_KEY, PROFILE_KEY, THEME_KEY].forEach((k) => {
+        [STORAGE_KEY, EXTRA_PROGRESS_KEY, SETTINGS_KEY, PROFILE_KEY, THEME_KEY].forEach((k) => {
           const val = localStorage.getItem(k);
           if (val) total += k.length + val.length;
         });
@@ -3706,6 +4099,47 @@
       const resToggle = e.target.closest('[data-res-toggle]');
       if (resToggle) toggleTopicResPanel(resToggle.dataset.resToggle);
     });
+
+    const extraSectionEl = document.getElementById('subject-extra-section');
+    if (extraSectionEl) {
+      extraSectionEl.addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-extra-toggle]');
+        if (toggleBtn) {
+          const subjId = toggleBtn.getAttribute('data-extra-toggle');
+          const cur = Object.prototype.hasOwnProperty.call(extraProgress.openExtraSubjects, subjId)
+            ? Boolean(extraProgress.openExtraSubjects[subjId])
+            : true;
+          extraProgress.openExtraSubjects[subjId] = !cur;
+          saveExtraProgress();
+          renderSubjectExtraSection(currentSubject());
+          return;
+        }
+        const filterBtn = e.target.closest('[data-extra-filter]');
+        if (filterBtn) {
+          extraFilterMode = filterBtn.getAttribute('data-extra-filter') || 'all';
+          renderSubjectExtraSection(currentSubject());
+          return;
+        }
+        const playBtn = e.target.closest('[data-extra-play]');
+        if (playBtn) {
+          const id = playBtn.getAttribute('data-extra-play');
+          if (id) {
+            mountedExtraIframeIds.add(id);
+            renderSubjectExtraSection(currentSubject());
+          }
+        }
+      });
+      extraSectionEl.addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-extra-check]');
+        if (!cb) return;
+        const id = cb.getAttribute('data-extra-check');
+        if (!id) return;
+        if (cb.checked) extraProgress.doneExtraIds.add(id);
+        else extraProgress.doneExtraIds.delete(id);
+        saveExtraProgress();
+        renderSubjectExtraSection(currentSubject());
+      });
+    }
 
     // ==================== PWA INSTALL + SERVICE WORKER ====================
     let deferredInstallPrompt = null;
