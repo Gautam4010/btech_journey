@@ -1118,7 +1118,7 @@
           // { label: '2024 End-Sem PYQ', url: 'https://drive.google.com/...' }
         ],
         extraVideos: [
-          // { id: 'psqt-ex-1', group: 'One-Shot', title: 'PSQT Full Revision', url: 'https://youtu.be/VIDEO_ID' }
+          { id: 'psqt-ex-1', group: 'One-Shot', title: 'PSQT Full Revision', url: 'https://youtu.be/VIDEO_ID' }
           // { id: 'psqt-ex-pl1', group: 'Playlist', title: 'Complete PSQT Playlist', url: 'https://www.youtube.com/playlist?list=PL...' }
         ],
         units: [
@@ -1151,10 +1151,10 @@
             title: 'Testing of Hypothesis',
             open: false,
             topics: [
-              { id: 'ps-2-1', title: 'Testing of Hypothesis, Null and alternative hypothesis', done: false, youtubeUrls: [] },
-              { id: 'ps-2-2', title: 'Level of significance, one-tailed and two-tailed tests', done: false, youtubeUrls: [] },
-              { id: 'ps-2-3', title: 'Tests for large samples (tests for single mean, difference of means, single proportion, difference of proportions)', done: false, youtubeUrls: [] },
-              { id: 'ps-2-4', title: 'Tests for small samples (t-test for single mean and difference of means, F-test for comparison of variances)', done: false, youtubeUrls: [] },
+              { id: 'ps-2-1', title: 'Testing of Hypothesis, Null and alternative hypothesis', done: false, youtubeUrls: ['https://youtu.be/arHKUMbsh9k?si=ULcobGEEkZTEeRrN'] },
+              { id: 'ps-2-2', title: 'Level of significance, one-tailed and two-tailed tests', done: false, youtubeUrls: ['https://youtu.be/arHKUMbsh9k?si=7SPxgrYhArpZ2BDa&t=877'] },
+              { id: 'ps-2-3', title: 'Tests for large samples (tests for single mean, difference of means, single proportion, difference of proportions)', done: false, youtubeUrls: ['https://youtu.be/6D6tyRpoT3A?si=Bg5l5EUgSJFQDb8A','https://youtu.be/2jPNyJx8w0Q?si=1ivPLhEj4lRskCfn','https://youtu.be/sovQNCYOexY?si=lrJhIIjcEGLIht4-','https://youtu.be/PV1LoWHzfv0?si=mpTRzqA_4r4zkYtX','https://youtu.be/TYGvMfXwkjw?si=2Dll2-aIaaOKOIn5'] },
+              { id: 'ps-2-4', title: 'Tests for small samples (t-test for single mean and difference of means, F-test for comparison of variances)', done: false, youtubeUrls: ['https://youtu.be/1VH0Nbl5jMw?si=Vta2L1R4iiGBelxG','https://youtu.be/1H0BndgulM0?si=l-JXE_RVuRPUQnJH','https://youtu.be/hdVZhTocU9c?si=lmZTNB11hoycb5hM'] },
               { id: 'ps-2-5', title: 'Chi-square test for goodness of fit', done: false, youtubeUrls: [] },
               { id: 'ps-2-6', title: 'Analysis of variance (one way classification with the samples of equal and unequal sizes)', done: false, youtubeUrls: [] },
               { id: 'ps-2-7', title: 'Karl Pearson coefficient of correlation', done: false, youtubeUrls: [] },
@@ -2047,6 +2047,42 @@
       render();
     }
 
+    function parseYoutubeStartSeconds(parsedUrl) {
+      const candidates = [
+        parsedUrl.searchParams.get('t'),
+        parsedUrl.searchParams.get('start')
+      ];
+      if (parsedUrl.hash) {
+        const hm = parsedUrl.hash.match(/[?#&]?t=([^&]+)/i);
+        if (hm) candidates.push(hm[1]);
+      }
+      for (const raw of candidates) {
+        if (!raw) continue;
+        const val = String(raw).trim().toLowerCase();
+        if (/^\d+s?$/.test(val)) {
+          const secs = parseInt(val, 10);
+          if (secs > 0) return secs;
+        }
+        const hms = val.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+        if (hms && (hms[1] || hms[2] || hms[3])) {
+          const total = (parseInt(hms[1] || '0', 10) * 3600) +
+                        (parseInt(hms[2] || '0', 10) * 60) +
+                        parseInt(hms[3] || '0', 10);
+          if (total > 0) return total;
+        }
+      }
+      return 0;
+    }
+
+    function formatYoutubeTimestamp(totalSec) {
+      const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+    }
+
     function parseYoutubeInfo(rawUrl) {
       const trimmed = String(rawUrl || '').trim();
       if (!trimmed) return null;
@@ -2069,14 +2105,21 @@
           }
         }
 
+        const startSeconds = parseYoutubeStartSeconds(parsed);
+        const startLabel = startSeconds > 0 ? formatYoutubeTimestamp(startSeconds) : '';
+
         if (/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
+          const embedStart = startSeconds > 0 ? `&start=${startSeconds}` : '';
+          const watchStart = startSeconds > 0 ? `&t=${startSeconds}s` : '';
           return {
             videoId,
             playlistId: '',
             isPlaylist: false,
+            startSeconds,
+            startLabel,
             thumbUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-            embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`,
-            watchUrl: `https://www.youtube.com/watch?v=${videoId}`
+            embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0${embedStart}`,
+            watchUrl: `https://www.youtube.com/watch?v=${videoId}${watchStart}`
           };
         }
 
@@ -2090,6 +2133,8 @@
             videoId: '',
             playlistId: listId,
             isPlaylist: true,
+            startSeconds: 0,
+            startLabel: '',
             thumbUrl: '',
             embedUrl: `https://www.youtube.com/embed/videoseries?list=${listId}&autoplay=1`,
             watchUrl: `https://www.youtube.com/playlist?list=${listId}`
@@ -2100,6 +2145,8 @@
         videoId: '',
         playlistId: '',
         isPlaylist: false,
+        startSeconds: 0,
+        startLabel: '',
         thumbUrl: '',
         embedUrl: '',
         watchUrl: withScheme
@@ -3038,6 +3085,11 @@
                                 <svg class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
                               </span>
                             </span>
+                            ${activeVideo.startLabel ? `
+                              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/80 text-white tabular-nums">
+                                Starts ${escapeHtml(activeVideo.startLabel)}
+                              </span>
+                            ` : ''}
                           </button>
                         ` : `
                           <div class="w-full h-full flex flex-col items-center justify-center p-3 text-center text-xs text-stone-300 gap-2">
@@ -3221,6 +3273,10 @@
                     ${isPlaylist ? `
                       <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-black/75 text-white inline-flex items-center gap-1">
                         <span>☰</span><span>Play Playlist</span>
+                      </span>
+                    ` : info.startLabel ? `
+                      <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/80 text-white tabular-nums">
+                        Starts ${escapeHtml(info.startLabel)}
                       </span>
                     ` : ''}
                   </button>
