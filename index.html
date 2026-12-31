@@ -192,6 +192,33 @@
     .topic-row.is-res-open .topic-res-panel {
       display: block;
     }
+    .topic-doubt-panel {
+      display: none;
+    }
+    .topic-row.is-doubt-open .topic-doubt-panel {
+      display: block;
+    }
+    body.theme-dark .pill-doubt-idle {
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #9ca3af;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    body.theme-dark .pill-doubt-idle:hover {
+      background-color: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+    }
+    body.theme-dark .doubt-box {
+      background-color: rgba(245, 158, 11, 0.07);
+      border-color: rgba(251, 191, 36, 0.25);
+    }
+    .doubt-item {
+      background-color: rgba(255, 255, 255, 0.85);
+      border-color: rgba(214, 211, 209, 0.7);
+    }
+    body.theme-dark .doubt-item {
+      background-color: rgba(0, 0, 0, 0.28);
+      border-color: rgba(255, 255, 255, 0.09);
+    }
 
     body.theme-dark .pill-notes {
       background-color: rgba(14, 165, 233, 0.16);
@@ -780,11 +807,12 @@
             />
           </div>
 
-          <div class="flex items-center justify-between gap-3 pt-0.5">
-            <div class="ui-pill-bar inline-flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200/70">
-              <button type="button" data-filter="all" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">All</button>
-              <button type="button" data-filter="remaining" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Remaining</button>
-              <button type="button" data-filter="completed" class="filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Completed</button>
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+            <div class="ui-pill-bar inline-flex flex-wrap items-center bg-stone-100 p-1 rounded-xl border border-stone-200/70">
+              <button type="button" data-filter="all" class="filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">All</button>
+              <button type="button" data-filter="remaining" class="filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Remaining</button>
+              <button type="button" data-filter="completed" class="filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Completed</button>
+              <button type="button" data-filter="doubts" class="filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">? Doubts</button>
             </div>
 
             <button
@@ -1064,6 +1092,7 @@
     const PUBLIC_SITE_URL = 'https://gautam4010.github.io/btech_journey/';
     const STORAGE_KEY = 'studyvault_progress_only_v14';
     const EXTRA_PROGRESS_KEY = 'studyvault_extra_progress_v1';
+    const DOUBTS_KEY = 'studyvault_doubts_v1';
     const SETTINGS_KEY = 'studyvault_settings_v1';
     const PROFILE_KEY = 'studyvault_profile_v1';
     const THEME_KEY = 'studyvault_theme_v1';
@@ -1746,6 +1775,7 @@
             title: String(item.title || '').trim() || (info && info.isPlaylist ? `Extra Playlist ${idx + 1}` : `Extra Video ${idx + 1}`),
             author: String(item.author || '').trim(),
             thumbUrl: item.thumbUrl ? normalizeExternalUrl(item.thumbUrl) : '',
+            duration: String(item.duration || '').trim(),
             group: String(item.group || '').trim() || (info && info.isPlaylist ? 'Playlist' : 'Video'),
             url
           });
@@ -1777,13 +1807,74 @@
       } catch (_) {}
     }
 
-    // Reads YouTube URLs strictly from code (DEFAULT_DATA), trimmed and non-empty
+    // =========================================================================
+    // VIDEO DURATIONS (exact length shown on every thumbnail & Video pill)
+    // Future videos ke liye: ya to yahan ID: 'MM:SS' add karein, ya
+    // YOUTUBE_API_KEY mein apni free YouTube Data API v3 key dalein (auto-fetch!).
+    // =========================================================================
+    const YOUTUBE_API_KEY = '';
+    const YOUTUBE_DURATIONS = {
+      'uzkc-qNVoOk': '8:18',
+      'arHKUMbsh9k': '50:51',
+      '6D6tyRpoT3A': '32:22',
+      '2jPNyJx8w0Q': '35:02',
+      'sovQNCYOexY': '15:31',
+      'PV1LoWHzfv0': '40:10',
+      'TYGvMfXwkjw': '35:10',
+      '1VH0Nbl5jMw': '52:09',
+      '1H0BndgulM0': '42:44',
+      'hdVZhTocU9c': '47:16',
+      'ftKIWPBMWKs': '18:57',
+      '_nfMX3cOyRc': '52:18',
+      'X7VbQaUv8Zg': '41:10',
+      'wHTjZHgEaPA': '50:59',
+      'XSBlEt-KM2A': '59:53',
+      'x5qRAihZRks': '50:51',
+      'KWXEwYCoL2U': '1:02:27',
+      'NE1k05Sh9T8': '10:49',
+      'aw3lg-LuK0g': '20:18'
+    };
+    const dynamicDurationCache = new Map();
+    const durationRequestedIds = new Set();
+
+    function parseIsoDuration(iso) {
+      const m = String(iso || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+      if (!m) return '';
+      const total = (parseInt(m[1] || '0', 10) * 3600) +
+                    (parseInt(m[2] || '0', 10) * 60) +
+                    (parseInt(m[3] || '0', 10));
+      return total > 0 ? formatYoutubeTimestamp(total) : '';
+    }
+
+    function maybeFetchVideoDuration(videoId) {
+      if (!YOUTUBE_API_KEY || !videoId) return;
+      if (YOUTUBE_DURATIONS[videoId] || dynamicDurationCache.has(videoId) || durationRequestedIds.has(videoId)) return;
+      if (typeof fetch !== 'function') return;
+      durationRequestedIds.add(videoId);
+      fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(videoId)}&key=${encodeURIComponent(YOUTUBE_API_KEY)}`)
+        .then(r => (r && r.ok ? r.json() : null))
+        .then(data => {
+          const iso = data?.items?.[0]?.contentDetails?.duration;
+          const formatted = parseIsoDuration(iso);
+          if (formatted) {
+            dynamicDurationCache.set(videoId, formatted);
+            if (currentView === 'tracker') render();
+          }
+        })
+        .catch(() => {});
+    }
+
+    // Reads YouTube URLs strictly from code (DEFAULT_DATA); supports string URL or { url, duration }
     function extractCodeUrls(topic) {
       const list = [];
       const add = (val) => {
-        if (typeof val !== 'string') return;
-        const clean = val.trim();
-        if (clean) list.push(clean);
+        if (typeof val === 'string') {
+          const clean = val.trim();
+          if (clean) list.push(clean);
+        } else if (val && typeof val === 'object' && typeof val.url === 'string') {
+          const clean = val.url.trim();
+          if (clean) list.push({ url: clean, duration: String(val.duration || '').trim() });
+        }
       };
       if (Array.isArray(topic?.youtubeUrls)) topic.youtubeUrls.forEach(add);
       if (typeof topic?.youtubeUrl === 'string') add(topic.youtubeUrl);
@@ -1930,8 +2021,97 @@
     let globalSearchQuery = '';
     const openTopicPanels = new Set();
     const openResPanels = new Set();
+    const openDoubtPanels = new Set();
     const activeVideoIndexByTopic = new Map();
     const mountedIframeKeys = new Set();
+
+    function sanitizeDoubtsMap(raw) {
+      const out = {};
+      if (!raw || typeof raw !== 'object') return out;
+      Object.keys(raw).forEach((topicId) => {
+        if (!Array.isArray(raw[topicId])) return;
+        const clean = raw[topicId]
+          .filter(d => d && typeof d.text === 'string' && d.text.trim())
+          .map((d, idx) => ({
+            id: typeof d.id === 'string' && d.id.trim() ? d.id.trim() : `d-${Date.now()}-${idx}`,
+            text: d.text.trim().slice(0, 5000),
+            solved: Boolean(d.solved),
+            createdAt: typeof d.createdAt === 'number' ? d.createdAt : Date.now()
+          }));
+        if (clean.length) out[topicId] = clean;
+      });
+      return out;
+    }
+
+    function loadDoubts() {
+      try {
+        const raw = localStorage.getItem(DOUBTS_KEY);
+        if (!raw) return {};
+        return sanitizeDoubtsMap(JSON.parse(raw));
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveDoubts() {
+      try { localStorage.setItem(DOUBTS_KEY, JSON.stringify(doubtsByTopic)); } catch (_) {}
+    }
+
+    let doubtsByTopic = loadDoubts();
+
+    function getTopicDoubts(topicId) {
+      return Array.isArray(doubtsByTopic[topicId]) ? doubtsByTopic[topicId] : [];
+    }
+
+    function getOpenDoubtCount(topicId) {
+      return getTopicDoubts(topicId).filter(d => !d.solved).length;
+    }
+
+    function toggleTopicDoubtPanel(topicId) {
+      if (!topicId) return;
+      if (openDoubtPanels.has(topicId)) openDoubtPanels.delete(topicId);
+      else openDoubtPanels.add(topicId);
+      render();
+      if (openDoubtPanels.has(topicId)) {
+        const inp = document.getElementById(`doubt-input-${topicId}`);
+        if (inp) { try { inp.focus(); } catch (_) {} }
+      }
+    }
+
+    function addTopicDoubt(topicId, text) {
+      const clean = String(text || '').trim().slice(0, 5000);
+      if (!topicId || !clean) return;
+      const list = [...getTopicDoubts(topicId)];
+      list.push({
+        id: `d-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text: clean,
+        solved: false,
+        createdAt: Date.now()
+      });
+      doubtsByTopic[topicId] = list;
+      openDoubtPanels.add(topicId);
+      saveDoubts();
+      render();
+      showToast('Doubt saved!');
+    }
+
+    function toggleTopicDoubtSolved(topicId, doubtId) {
+      const list = getTopicDoubts(topicId);
+      const item = list.find(d => d.id === doubtId);
+      if (!item) return;
+      item.solved = !item.solved;
+      saveDoubts();
+      render();
+    }
+
+    function deleteTopicDoubt(topicId, doubtId) {
+      const next = getTopicDoubts(topicId).filter(d => d.id !== doubtId);
+      if (next.length) doubtsByTopic[topicId] = next;
+      else delete doubtsByTopic[topicId];
+      saveDoubts();
+      render();
+      showToast('Doubt removed');
+    }
 
     // Saves ONLY user progress; never writes any YouTube link to browser storage
     function saveState() {
@@ -2083,8 +2263,10 @@
       return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
     }
 
-    function parseYoutubeInfo(rawUrl) {
-      const trimmed = String(rawUrl || '').trim();
+    function parseYoutubeInfo(rawEntry) {
+      const isObj = rawEntry && typeof rawEntry === 'object';
+      const explicitDuration = isObj ? String(rawEntry.duration || '').trim() : '';
+      const trimmed = String(isObj ? (rawEntry.url || '') : (rawEntry || '')).trim();
       if (!trimmed) return null;
       const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
       try {
@@ -2109,6 +2291,8 @@
         const startLabel = startSeconds > 0 ? formatYoutubeTimestamp(startSeconds) : '';
 
         if (/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
+          const duration = explicitDuration || YOUTUBE_DURATIONS[videoId] || dynamicDurationCache.get(videoId) || '';
+          if (!duration) maybeFetchVideoDuration(videoId);
           const embedStart = startSeconds > 0 ? `&start=${startSeconds}` : '';
           const watchStart = startSeconds > 0 ? `&t=${startSeconds}s` : '';
           return {
@@ -2117,6 +2301,7 @@
             isPlaylist: false,
             startSeconds,
             startLabel,
+            duration,
             thumbUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
             embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0${embedStart}`,
             watchUrl: `https://www.youtube.com/watch?v=${videoId}${watchStart}`
@@ -2135,6 +2320,7 @@
             isPlaylist: true,
             startSeconds: 0,
             startLabel: '',
+            duration: explicitDuration,
             thumbUrl: '',
             embedUrl: `https://www.youtube.com/embed/videoseries?list=${listId}&autoplay=1`,
             watchUrl: `https://www.youtube.com/playlist?list=${listId}`
@@ -2147,6 +2333,7 @@
         isPlaylist: false,
         startSeconds: 0,
         startLabel: '',
+        duration: explicitDuration,
         thumbUrl: '',
         embedUrl: '',
         watchUrl: withScheme
@@ -2516,7 +2703,8 @@
           examLabel: settings.examLabel || ''
         },
         profile: studentProfile ? { ...studentProfile } : null,
-        extraDoneIds: [...extraProgress.doneExtraIds]
+        extraDoneIds: [...extraProgress.doneExtraIds],
+        doubts: doubtsByTopic
       };
 
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -2592,6 +2780,11 @@
           if (Array.isArray(parsed.extraDoneIds)) {
             extraProgress.doneExtraIds = new Set(parsed.extraDoneIds.filter(id => typeof id === 'string'));
             saveExtraProgress();
+          }
+
+          if (parsed.doubts && typeof parsed.doubts === 'object') {
+            doubtsByTopic = sanitizeDoubtsMap(parsed.doubts);
+            saveDoubts();
           }
 
           saveState();
@@ -2852,7 +3045,7 @@
 
       document.querySelectorAll('.filter-btn').forEach(btn => {
         const active = btn.dataset.filter === filterMode;
-        btn.className = `filter-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm transition ${
+        btn.className = `filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm transition ${
           active ? 'bg-[#dc2626] text-white font-semibold shadow-sm' : 'ui-muted text-stone-700 hover:text-stone-950 font-medium'
         }`;
       });
@@ -2870,7 +3063,8 @@
           const matchesFilter =
             filterMode === 'all' ||
             (filterMode === 'remaining' && !topic.done) ||
-            (filterMode === 'completed' && topic.done);
+            (filterMode === 'completed' && topic.done) ||
+            (filterMode === 'doubts' && getOpenDoubtCount(topic.id) > 0);
           const matchesSearch = !searchQuery || topic.title.toLowerCase().includes(searchQuery);
           return matchesFilter && matchesSearch;
         });
@@ -2901,6 +3095,30 @@
               const hasMultiRes = notesList.length > 1 || pyqList.length > 1;
               const isYtOpen = hasVideos && openTopicPanels.has(topic.id);
               const isResOpen = hasMultiRes && openResPanels.has(topic.id);
+              const isDoubtOpen = openDoubtPanels.has(topic.id);
+              const topicDoubts = getTopicDoubts(topic.id);
+              const openDoubtCount = topicDoubts.filter(d => !d.solved).length;
+              const doubtBadge = openDoubtCount > 0
+                ? `<button
+                     type="button"
+                     data-doubt-toggle-panel="${escapeHtml(topic.id)}"
+                     title="View or add doubts for this topic"
+                     class="pill-pyq shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300/90"
+                   >? ${openDoubtCount}</button>`
+                : topicDoubts.length > 0
+                  ? `<button
+                       type="button"
+                       data-doubt-toggle-panel="${escapeHtml(topic.id)}"
+                       title="All doubts solved — tap to view"
+                       class="shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold transition bg-emerald-50 text-[#16a34a] border border-emerald-200/80"
+                     >? ✓</button>`
+                  : `<button
+                       type="button"
+                       data-doubt-toggle-panel="${escapeHtml(topic.id)}"
+                       title="Add a doubt note for this topic"
+                       aria-label="Add doubt note"
+                       class="pill-doubt-idle shrink-0 min-w-[28px] px-2 py-1 rounded-lg text-[11px] font-bold transition bg-stone-100 text-stone-500 hover:bg-amber-50 hover:text-amber-700 border border-stone-200/80 text-center"
+                     >?</button>`;
               const rawIdx = activeVideoIndexByTopic.get(topic.id) || 0;
               const activeIdx = hasVideos ? Math.min(rawIdx, videos.length - 1) : 0;
               const activeVideo = videos[activeIdx] || null;
@@ -2942,10 +3160,10 @@
               return `
                 <div
                   id="topic-${escapeHtml(topic.id)}"
-                  class="topic-row ${isYtOpen ? 'is-yt-open' : ''} ${isResOpen ? 'is-res-open' : ''} px-3.5 sm:px-5 py-3.5 transition"
+                  class="topic-row ${isYtOpen ? 'is-yt-open' : ''} ${isResOpen ? 'is-res-open' : ''} ${isDoubtOpen ? 'is-doubt-open' : ''} px-3.5 sm:px-5 py-3.5 transition"
                 >
-                  <div class="flex items-start justify-between gap-2.5 sm:gap-3.5">
-                    <div class="flex items-start gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+                  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3.5">
+                    <div class="flex items-start gap-2.5 sm:gap-3.5 min-w-0 flex-1 w-full">
                       <input
                         id="${cbId}"
                         type="checkbox"
@@ -2975,21 +3193,20 @@
                       `}
                     </div>
 
-                    ${(hasVideos || notesBadge || pyqBadge) ? `
-                      <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                        ${notesBadge}
-                        ${pyqBadge}
-                        ${hasVideos ? `
-                          <button
-                            type="button"
-                            data-yt-toggle="${escapeHtml(topic.id)}"
-                            class="pill-yt shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-red-50 text-[#dc2626] hover:bg-red-100"
-                          >
-                            YT (${videos.length})
-                          </button>
-                        ` : ''}
-                      </div>
-                    ` : ''}
+                    <div class="flex flex-wrap items-center justify-start sm:justify-end gap-1.5 shrink-0 pl-8 sm:pl-0">
+                      ${notesBadge}
+                      ${pyqBadge}
+                      ${hasVideos ? `
+                        <button
+                          type="button"
+                          data-yt-toggle="${escapeHtml(topic.id)}"
+                          class="pill-yt shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-red-50 text-[#dc2626] hover:bg-red-100"
+                        >
+                          YT (${videos.length})
+                        </button>
+                      ` : ''}
+                      ${doubtBadge}
+                    </div>
                   </div>
 
                   ${hasMultiRes ? `
@@ -3034,9 +3251,7 @@
                                 class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${
                                   idx === activeIdx ? 'bg-[#dc2626] text-white' : 'ui-pill-idle bg-stone-100 text-stone-700'
                                 }"
-                              >
-                                Video ${idx + 1}
-                              </button>
+                              >V${idx + 1}</button>
                             `).join('')}
                           </div>
                         ` : `<span></span>`}
@@ -3085,9 +3300,13 @@
                                 <svg class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
                               </span>
                             </span>
-                            ${activeVideo.startLabel ? `
-                              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/80 text-white tabular-nums">
-                                Starts ${escapeHtml(activeVideo.startLabel)}
+                            ${(activeVideo.startLabel || activeVideo.duration) ? `
+                              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/85 text-white tabular-nums">
+                                ${activeVideo.startLabel && activeVideo.duration
+                                  ? `${escapeHtml(activeVideo.startLabel)} · ${escapeHtml(activeVideo.duration)}`
+                                  : activeVideo.startLabel
+                                    ? `Starts ${escapeHtml(activeVideo.startLabel)}`
+                                    : escapeHtml(activeVideo.duration)}
                               </span>
                             ` : ''}
                           </button>
@@ -3100,6 +3319,57 @@
                       </div>
                     </div>
                   ` : ''}
+
+                  <div class="topic-doubt-panel pt-2.5 pl-0 sm:pl-9">
+                    <div class="doubt-box rounded-xl border border-amber-200/90 bg-amber-50/50 p-3 space-y-2.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Topic Doubts</span>
+                        <span class="text-[10px] ui-muted text-stone-500">${openDoubtCount} open · ${topicDoubts.length} total</span>
+                      </div>
+
+                      <form data-doubt-form="${escapeHtml(topic.id)}" class="flex flex-col sm:flex-row sm:items-end gap-2">
+                        <textarea
+                          id="doubt-input-${escapeHtml(topic.id)}"
+                          rows="2"
+                          maxlength="5000"
+                          placeholder="Write your doubt or full question... (Ctrl+Enter to add)"
+                          class="ui-input flex-1 min-w-0 w-full px-3 py-2 rounded-lg border border-stone-200 bg-white text-xs leading-relaxed outline-none focus:border-amber-500 resize-y"
+                        ></textarea>
+                        <button
+                          type="submit"
+                          class="shrink-0 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition"
+                        >Add</button>
+                      </form>
+
+                      ${topicDoubts.length ? `
+                        <div class="space-y-1.5 pt-0.5">
+                          ${topicDoubts.map(d => `
+                            <div class="doubt-item flex items-start justify-between gap-2 rounded-lg border px-2.5 py-2 overflow-hidden">
+                              <label class="flex items-start gap-2 min-w-0 flex-1 cursor-pointer overflow-hidden">
+                                <input
+                                  type="checkbox"
+                                  data-doubt-solved-topic="${escapeHtml(topic.id)}"
+                                  data-doubt-solved-id="${escapeHtml(d.id)}"
+                                  ${d.solved ? 'checked' : ''}
+                                  class="mt-0.5 shrink-0 accent-[#16a34a] cursor-pointer"
+                                />
+                                <span class="text-xs leading-relaxed min-w-0 flex-1 whitespace-pre-wrap break-words ${d.solved ? 'line-through opacity-55' : ''}" style="overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(d.text)}</span>
+                              </label>
+                              <button
+                                type="button"
+                                data-doubt-del-topic="${escapeHtml(topic.id)}"
+                                data-doubt-del-id="${escapeHtml(d.id)}"
+                                aria-label="Delete doubt"
+                                class="shrink-0 text-[11px] font-bold px-1.5 py-0.5 rounded text-stone-400 hover:text-[#dc2626] transition"
+                              >✕</button>
+                            </div>
+                          `).join('')}
+                        </div>
+                      ` : `
+                        <div class="text-[11px] ui-muted text-stone-500">Is topic mein abhi koi doubt note nahi hai.</div>
+                      `}
+                    </div>
+                  </div>
                 </div>
               `;
             }).join('');
@@ -3226,7 +3496,8 @@
       `).join('');
 
       const cardsHtml = visibleItems.map((item) => {
-        const info = parseYoutubeInfo(item.url) || { videoId: '', isPlaylist: false, thumbUrl: '', embedUrl: '', watchUrl: item.url };
+        const info = parseYoutubeInfo(item.url) || { videoId: '', isPlaylist: false, thumbUrl: '', embedUrl: '', watchUrl: item.url, duration: '' };
+        const durationLabel = item.duration || info.duration || '';
         const cached = playlistMetaCache.get(info.watchUrl) || {};
         const thumbUrl = item.thumbUrl || info.thumbUrl || cached.thumbUrl || '';
         const author = item.author || cached.author || '';
@@ -3274,9 +3545,13 @@
                       <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-black/75 text-white inline-flex items-center gap-1">
                         <span>☰</span><span>Play Playlist</span>
                       </span>
-                    ` : info.startLabel ? `
-                      <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/80 text-white tabular-nums">
-                        Starts ${escapeHtml(info.startLabel)}
+                    ` : (info.startLabel || durationLabel) ? `
+                      <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/85 text-white tabular-nums">
+                        ${info.startLabel && durationLabel
+                          ? `${escapeHtml(info.startLabel)} · ${escapeHtml(durationLabel)}`
+                          : info.startLabel
+                            ? `Starts ${escapeHtml(info.startLabel)}`
+                            : escapeHtml(durationLabel)}
                       </span>
                     ` : ''}
                   </button>
@@ -3982,7 +4257,7 @@
     function getStudyVaultLocalBytes() {
       try {
         let total = 0;
-        [STORAGE_KEY, EXTRA_PROGRESS_KEY, SETTINGS_KEY, PROFILE_KEY, THEME_KEY].forEach((k) => {
+        [STORAGE_KEY, EXTRA_PROGRESS_KEY, DOUBTS_KEY, SETTINGS_KEY, PROFILE_KEY, THEME_KEY].forEach((k) => {
           const val = localStorage.getItem(k);
           if (val) total += k.length + val.length;
         });
@@ -4134,12 +4409,49 @@
 
     const unitsListEl = document.getElementById('units-list');
     unitsListEl.addEventListener('change', e => {
+      const doubtCb = e.target.closest('input[data-doubt-solved-id]');
+      if (doubtCb) {
+        toggleTopicDoubtSolved(doubtCb.dataset.doubtSolvedTopic, doubtCb.dataset.doubtSolvedId);
+        return;
+      }
       const cb = e.target.closest('input.topic-check[type="checkbox"]');
       if (!cb) return;
       toggleTopic(cb.dataset.unitId, cb.dataset.topicId);
     });
 
+    unitsListEl.addEventListener('submit', e => {
+      const form = e.target.closest('form[data-doubt-form]');
+      if (!form) return;
+      e.preventDefault();
+      const topicId = form.dataset.doubtForm;
+      const input = document.getElementById(`doubt-input-${topicId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      addTopicDoubt(topicId, text);
+    });
+
+    unitsListEl.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        const ta = e.target.closest('textarea[id^="doubt-input-"]');
+        if (!ta) return;
+        e.preventDefault();
+        const topicId = ta.id.replace(/^doubt-input-/, '');
+        const text = ta.value.trim();
+        if (!text) return;
+        ta.value = '';
+        addTopicDoubt(topicId, text);
+      }
+    });
+
     unitsListEl.addEventListener('click', e => {
+      const doubtDel = e.target.closest('[data-doubt-del-id]');
+      if (doubtDel) { deleteTopicDoubt(doubtDel.dataset.doubtDelTopic, doubtDel.dataset.doubtDelId); return; }
+
+      const doubtToggle = e.target.closest('[data-doubt-toggle-panel]');
+      if (doubtToggle) { toggleTopicDoubtPanel(doubtToggle.dataset.doubtTogglePanel); return; }
+
       const unitBtn = e.target.closest('[data-unit-toggle]');
       if (unitBtn) { toggleUnit(unitBtn.dataset.unitToggle); return; }
 
