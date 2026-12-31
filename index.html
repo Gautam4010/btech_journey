@@ -219,6 +219,28 @@
       background-color: rgba(0, 0, 0, 0.28);
       border-color: rgba(255, 255, 255, 0.09);
     }
+    body.theme-dark .pill-imp-idle {
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #9ca3af;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    body.theme-dark .pill-imp-idle:hover {
+      background-color: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+    body.theme-dark .pill-imp-active {
+      background-color: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+    body.theme-dark .pill-watched-done {
+      background-color: rgba(22, 163, 74, 0.22);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+    .yt-last-played {
+      box-shadow: 0 0 0 2px #f59e0b;
+    }
 
     body.theme-dark .pill-notes {
       background-color: rgba(14, 165, 233, 0.16);
@@ -438,6 +460,23 @@
                   <div id="menu-profile-meta" class="text-[11px] ui-muted text-stone-500 truncate">Name, branch &amp; semester save karein</div>
                 </div>
                 <span id="menu-profile-badge" class="menu-badge-red text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-[#dc2626] shrink-0">New</span>
+              </button>
+            </div>
+            <div class="px-2.5 pb-1.5">
+              <button
+                id="menu-cloud-btn"
+                type="button"
+                role="menuitem"
+                class="profile-menu-card w-full px-2.5 py-2 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200/80 flex items-center justify-between gap-2 text-left transition"
+              >
+                <span class="inline-flex items-center gap-2 min-w-0">
+                  <span aria-hidden="true">☁️</span>
+                  <span class="min-w-0">
+                    <span id="menu-cloud-label" class="block text-xs font-bold truncate">Google Cloud Sync</span>
+                    <span id="menu-cloud-meta" class="block text-[10px] ui-muted text-stone-500 truncate">Login &amp; sync across phones</span>
+                  </span>
+                </span>
+                <span id="menu-cloud-badge" class="menu-badge-amber text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 shrink-0">Setup</span>
               </button>
             </div>
             <div class="menu-divider mb-1 border-t border-stone-200/70"></div>
@@ -813,6 +852,7 @@
               <button type="button" data-filter="remaining" class="filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Remaining</button>
               <button type="button" data-filter="completed" class="filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">Completed</button>
               <button type="button" data-filter="doubts" class="filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">? Doubts</button>
+              <button type="button" data-filter="imp" class="filter-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition">★ IMP</button>
             </div>
 
             <button
@@ -959,6 +999,60 @@
     </div>
   </div>
 
+  <!-- Google Login & Cloud Sync Modal -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface-card bg-white rounded-3xl border border-stone-200/70 max-w-sm w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold leading-tight">Google Cloud Sync</h3>
+          <p id="cloud-modal-subtitle" class="text-xs ui-muted text-stone-500 mt-0.5">Sync profile, photo, progress &amp; doubts across devices</p>
+        </div>
+        <button id="cloud-modal-close" type="button" aria-label="Close" class="w-8 h-8 rounded-xl ui-pill-idle bg-stone-100 text-stone-600 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div id="cloud-setup-view" class="hidden space-y-3 text-xs ui-muted text-stone-600 leading-relaxed">
+        <div class="storage-box rounded-xl bg-amber-50/70 border border-amber-200/80 p-3 space-y-1.5">
+          <div class="font-bold text-amber-700 text-[11px] uppercase tracking-wider">Firebase Keys Needed</div>
+          <p>Real Google Login chalu karne ke liye free Firebase project ke 6 config keys <code>FIREBASE_CONFIG</code> mein paste karein (code line ~1105):</p>
+          <ol class="list-decimal list-inside space-y-1 text-[11px]">
+            <li><b>console.firebase.google.com</b> pe free project banayein</li>
+            <li><b>Authentication → Sign-in method → Google</b> Enable karein</li>
+            <li><b>Firestore Database</b> Create karein (Test/Auth rules)</li>
+            <li>Web App add karke <code>firebaseConfig</code> copy karke code mein paste karein</li>
+          </ol>
+        </div>
+        <p class="text-[11px]">Tab tak aapka saara progress, watched ticks, IMP stars aur doubts device ke <b>local storage</b> mein 100% safe hain.</p>
+      </div>
+
+      <div id="cloud-auth-view" class="hidden space-y-3">
+        <div id="cloud-signed-out-box" class="space-y-3">
+          <p class="text-xs ui-muted text-stone-600 leading-relaxed">Apne Google account se sign in karein — aapka profile, progress, video ticks, IMP stars &amp; doubts sab phones pe sync honge.</p>
+          <button id="cloud-signin-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#0b0d11] hover:bg-[#dc2626] text-white text-xs font-bold transition flex items-center justify-center gap-2">
+            <span>G</span><span>Continue with Google</span>
+          </button>
+        </div>
+
+        <div id="cloud-signed-in-box" class="hidden space-y-3">
+          <div class="storage-box rounded-xl bg-stone-50 border border-stone-200/80 p-3 flex items-center gap-3">
+            <div id="cloud-user-avatar" class="w-10 h-10 rounded-full bg-[#dc2626] text-white flex items-center justify-center text-xs font-extrabold overflow-hidden shrink-0">G</div>
+            <div class="min-w-0 flex-1">
+              <div id="cloud-user-name" class="text-xs font-extrabold truncate">Student</div>
+              <div id="cloud-user-email" class="text-[11px] ui-muted text-stone-500 truncate">email@gmail.com</div>
+            </div>
+          </div>
+          <div id="cloud-sync-status" class="text-[11px] ui-muted text-stone-500">Ready to sync</div>
+          <div class="flex items-center gap-2">
+            <button id="cloud-sync-now-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-semibold transition">Sync Now</button>
+            <button id="cloud-signout-btn" type="button" class="px-4 py-2.5 rounded-xl ui-pill-idle bg-stone-100 hover:bg-red-50 hover:text-[#dc2626] text-stone-700 text-xs font-semibold transition">Sign Out</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="cloud-error" class="hidden text-[11px] font-semibold text-[#dc2626]"></p>
+      <button id="cloud-modal-ok" type="button" class="w-full py-2.5 rounded-xl ui-pill-idle bg-stone-100 text-stone-700 text-xs font-semibold transition">Close</button>
+    </div>
+  </div>
+
   <!-- About & Version Modal -->
   <div id="about-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="surface-card bg-white rounded-3xl border border-stone-200/70 max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -1092,10 +1186,26 @@
     const PUBLIC_SITE_URL = 'https://gautam4010.github.io/btech_journey/';
     const STORAGE_KEY = 'studyvault_progress_only_v14';
     const EXTRA_PROGRESS_KEY = 'studyvault_extra_progress_v1';
+    const WATCHED_VIDEOS_KEY = 'studyvault_watched_videos_v1';
+    const IMP_TOPICS_KEY = 'studyvault_imp_v1';
     const DOUBTS_KEY = 'studyvault_doubts_v1';
     const SETTINGS_KEY = 'studyvault_settings_v1';
     const PROFILE_KEY = 'studyvault_profile_v1';
     const THEME_KEY = 'studyvault_theme_v1';
+
+    // =========================================================================
+    // OPTIONAL: REAL GOOGLE LOGIN & CLOUD SYNC (Firebase Auth + Firestore)
+    // Free Firebase project banakar neeche apni 6 web config values paste karein.
+    // Jab tak apiKey khaali hai, app 100% offline/local mode mein smoothly chalega.
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: '',
+      authDomain: '',
+      projectId: '',
+      storageBucket: '',
+      messagingSenderId: '',
+      appId: ''
+    };
     const LEGACY_KEYS = [
       'studyvault_progress_v14',
       'studyvault_btech_v13',
@@ -2055,6 +2165,102 @@
 
     function saveDoubts() {
       try { localStorage.setItem(DOUBTS_KEY, JSON.stringify(doubtsByTopic)); } catch (_) {}
+      scheduleCloudPush();
+    }
+
+    // Per-video watched ticks & last-played tracker
+    function loadWatchedVideos() {
+      try {
+        const raw = localStorage.getItem(WATCHED_VIDEOS_KEY);
+        if (!raw) return { watchedKeys: new Set(), lastPlayedByTopic: {} };
+        const parsed = JSON.parse(raw);
+        return {
+          watchedKeys: new Set(Array.isArray(parsed?.watchedKeys) ? parsed.watchedKeys.filter(k => typeof k === 'string') : []),
+          lastPlayedByTopic: parsed?.lastPlayedByTopic && typeof parsed.lastPlayedByTopic === 'object' ? parsed.lastPlayedByTopic : {}
+        };
+      } catch (_) {
+        return { watchedKeys: new Set(), lastPlayedByTopic: {} };
+      }
+    }
+    let watchedState = loadWatchedVideos();
+    function saveWatchedVideos() {
+      try {
+        localStorage.setItem(WATCHED_VIDEOS_KEY, JSON.stringify({
+          watchedKeys: [...watchedState.watchedKeys],
+          lastPlayedByTopic: watchedState.lastPlayedByTopic
+        }));
+      } catch (_) {}
+      scheduleCloudPush();
+    }
+    function toggleVideoWatched(topicId, idx) {
+      const key = `${topicId}:${idx}`;
+      if (watchedState.watchedKeys.has(key)) watchedState.watchedKeys.delete(key);
+      else watchedState.watchedKeys.add(key);
+      saveWatchedVideos();
+      render();
+    }
+
+    // ★ IMP / Bookmark tags
+    function loadImpTopics() {
+      try {
+        const raw = localStorage.getItem(IMP_TOPICS_KEY);
+        if (!raw) return new Set();
+        const parsed = JSON.parse(raw);
+        return new Set(Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string') : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+    let impTopicIds = loadImpTopics();
+    function saveImpTopics() {
+      try { localStorage.setItem(IMP_TOPICS_KEY, JSON.stringify([...impTopicIds])); } catch (_) {}
+      scheduleCloudPush();
+    }
+    function toggleTopicImp(topicId) {
+      if (!topicId) return;
+      if (impTopicIds.has(topicId)) {
+        impTopicIds.delete(topicId);
+        showToast('Removed from ★ IMP');
+      } else {
+        impTopicIds.add(topicId);
+        showToast('Marked as ★ IMP');
+      }
+      saveImpTopics();
+      render();
+    }
+
+    function getDoubtShareUrl(topicId, doubtId) {
+      const doubt = getTopicDoubts(topicId).find(d => d.id === doubtId);
+      if (!doubt) return '';
+      let foundSubj = currentSubject();
+      let foundTopic = null;
+      for (const sem of state.semesters) {
+        for (const s of (sem.subjects || [])) {
+          for (const u of (s.units || [])) {
+            const t = (u.topics || []).find(x => x.id === topicId);
+            if (t) { foundSubj = s; foundTopic = t; break; }
+          }
+          if (foundTopic) break;
+        }
+        if (foundTopic) break;
+      }
+      const urls = foundTopic && Array.isArray(foundTopic.youtubeUrls) ? foundTopic.youtubeUrls : [];
+      const activeIdx = activeVideoIndexByTopic.get(topicId) ?? watchedState.lastPlayedByTopic[topicId] ?? 0;
+      const vidInfo = urls.length ? parseYoutubeInfo(urls[Math.min(activeIdx, urls.length - 1)]) : null;
+      const lines = [
+        `❓ *Doubt — ${foundSubj ? `${foundSubj.name} (${foundSubj.code})` : 'StudyVault'}*`,
+        foundTopic ? `📌 Topic: ${foundTopic.title}` : '',
+        vidInfo && vidInfo.watchUrl ? `▶️ Video: ${vidInfo.watchUrl}` : '',
+        '',
+        `Question: ${doubt.text}`
+      ].filter(Boolean);
+      return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+    }
+
+    // Placeholder scheduler replaced below after Firebase section
+    let cloudPushTimer = null;
+    function scheduleCloudPush() {
+      if (typeof window.__svCloudPush === 'function') window.__svCloudPush();
     }
 
     let doubtsByTopic = loadDoubts();
@@ -2139,6 +2345,7 @@
       };
 
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
+      scheduleCloudPush();
     }
 
     function currentSemester() {
@@ -2197,7 +2404,10 @@
         openTopicPanels.delete(topicId);
       } else {
         openTopicPanels.add(topicId);
-        if (!activeVideoIndexByTopic.has(topicId)) activeVideoIndexByTopic.set(topicId, 0);
+        if (!activeVideoIndexByTopic.has(topicId)) {
+          const savedIdx = Number(watchedState.lastPlayedByTopic[topicId]);
+          activeVideoIndexByTopic.set(topicId, Number.isInteger(savedIdx) && savedIdx >= 0 ? savedIdx : 0);
+        }
       }
       render();
     }
@@ -2223,6 +2433,8 @@
       const parsedIdx = Number(idx);
       if (!topicId || Number.isNaN(parsedIdx) || parsedIdx < 0) return;
       activeVideoIndexByTopic.set(topicId, parsedIdx);
+      watchedState.lastPlayedByTopic[topicId] = parsedIdx;
+      saveWatchedVideos();
       mountedIframeKeys.add(`${topicId}:${parsedIdx}`);
       render();
     }
@@ -2704,6 +2916,9 @@
         },
         profile: studentProfile ? { ...studentProfile } : null,
         extraDoneIds: [...extraProgress.doneExtraIds],
+        watchedVideos: [...watchedState.watchedKeys],
+        lastPlayedByTopic: watchedState.lastPlayedByTopic,
+        impTopicIds: [...impTopicIds],
         doubts: doubtsByTopic
       };
 
@@ -2785,6 +3000,19 @@
           if (parsed.doubts && typeof parsed.doubts === 'object') {
             doubtsByTopic = sanitizeDoubtsMap(parsed.doubts);
             saveDoubts();
+          }
+
+          if (Array.isArray(parsed.watchedVideos)) {
+            watchedState.watchedKeys = new Set(parsed.watchedVideos.filter(k => typeof k === 'string'));
+          }
+          if (parsed.lastPlayedByTopic && typeof parsed.lastPlayedByTopic === 'object') {
+            watchedState.lastPlayedByTopic = { ...parsed.lastPlayedByTopic };
+          }
+          saveWatchedVideos();
+
+          if (Array.isArray(parsed.impTopicIds)) {
+            impTopicIds = new Set(parsed.impTopicIds.filter(id => typeof id === 'string'));
+            saveImpTopics();
           }
 
           saveState();
@@ -3064,7 +3292,8 @@
             filterMode === 'all' ||
             (filterMode === 'remaining' && !topic.done) ||
             (filterMode === 'completed' && topic.done) ||
-            (filterMode === 'doubts' && getOpenDoubtCount(topic.id) > 0);
+            (filterMode === 'doubts' && getOpenDoubtCount(topic.id) > 0) ||
+            (filterMode === 'imp' && impTopicIds.has(topic.id));
           const matchesSearch = !searchQuery || topic.title.toLowerCase().includes(searchQuery);
           return matchesFilter && matchesSearch;
         });
@@ -3095,6 +3324,18 @@
               const hasMultiRes = notesList.length > 1 || pyqList.length > 1;
               const isYtOpen = hasVideos && openTopicPanels.has(topic.id);
               const isResOpen = hasMultiRes && openResPanels.has(topic.id);
+              const isImp = impTopicIds.has(topic.id);
+              const impBadge = `<button
+                type="button"
+                data-imp-toggle="${escapeHtml(topic.id)}"
+                title="${isImp ? 'Remove from IMP' : 'Mark as IMP / Revision'}"
+                aria-label="${isImp ? 'Unmark important' : 'Mark important'}"
+                class="shrink-0 min-w-[28px] px-2 py-1 rounded-lg text-[11px] font-bold transition border text-center ${
+                  isImp
+                    ? 'pill-imp-active bg-amber-50 text-amber-600 border-amber-300/90'
+                    : 'pill-imp-idle bg-stone-100 text-stone-400 hover:bg-amber-50 hover:text-amber-600 border-stone-200/80'
+                }"
+              >${isImp ? '★' : '☆'}</button>`;
               const isDoubtOpen = openDoubtPanels.has(topic.id);
               const topicDoubts = getTopicDoubts(topic.id);
               const openDoubtCount = topicDoubts.filter(d => !d.solved).length;
@@ -3205,6 +3446,7 @@
                           YT (${videos.length})
                         </button>
                       ` : ''}
+                      ${impBadge}
                       ${doubtBadge}
                     </div>
                   </div>
@@ -3238,37 +3480,64 @@
                     </div>
                   ` : ''}
 
-                  ${activeVideo ? `
+                  ${activeVideo ? (() => {
+                    const activeKey = `${topic.id}:${activeIdx}`;
+                    const isActiveWatched = watchedState.watchedKeys.has(activeKey);
+                    const watchedCount = videos.reduce((acc, _, i) => acc + (watchedState.watchedKeys.has(`${topic.id}:${i}`) ? 1 : 0), 0);
+                    const lastPlayedIdx = Number(watchedState.lastPlayedByTopic[topic.id]);
+                    return `
                     <div class="topic-yt-panel pt-2.5 pl-0 sm:pl-9 space-y-2.5">
                       <div class="flex flex-wrap items-center justify-between gap-2">
-                        ${videos.length > 1 ? `
-                          <div class="flex flex-wrap items-center gap-1.5">
-                            ${videos.map((_, idx) => `
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          ${videos.length > 1 ? videos.map((_, idx) => {
+                            const k = `${topic.id}:${idx}`;
+                            const isW = watchedState.watchedKeys.has(k);
+                            const isLP = Number.isInteger(lastPlayedIdx) && lastPlayedIdx === idx;
+                            return `
                               <button
                                 type="button"
                                 data-yt-select-topic="${escapeHtml(topic.id)}"
                                 data-yt-select-idx="${idx}"
+                                title="${isLP ? 'Last played · ' : ''}${isW ? 'Watched' : 'Not watched yet'}"
                                 class="px-2.5 py-1 rounded-md text-xs font-semibold transition ${
-                                  idx === activeIdx ? 'bg-[#dc2626] text-white' : 'ui-pill-idle bg-stone-100 text-stone-700'
-                                }"
-                              >V${idx + 1}</button>
-                            `).join('')}
-                          </div>
-                        ` : `<span></span>`}
+                                  idx === activeIdx
+                                    ? 'bg-[#dc2626] text-white'
+                                    : isW
+                                      ? 'pill-watched-done bg-emerald-50 text-[#16a34a] border border-emerald-200'
+                                      : 'ui-pill-idle bg-stone-100 text-stone-700'
+                                } ${isLP && idx !== activeIdx ? 'yt-last-played' : ''}"
+                              >V${idx + 1}${isW ? ' ✓' : ''}</button>
+                            `;
+                          }).join('') : ''}
+                          ${videos.length > 1 ? `<span class="text-[11px] ui-muted text-stone-500 font-semibold tabular-nums ml-1">${watchedCount}/${videos.length} watched</span>` : ''}
+                        </div>
 
-                        <a
-                          href="${escapeHtml(activeVideo.watchUrl)}"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="inline-flex items-center gap-1 text-xs font-semibold text-[#dc2626] hover:text-[#ef4444]"
-                        >
-                          <span>Open on YouTube</span>
-                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                            <polyline points="15 3 21 3 21 9" />
-                            <line x1="10" y1="14" x2="21" y2="3" />
-                          </svg>
-                        </a>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            data-yt-watched-topic="${escapeHtml(topic.id)}"
+                            data-yt-watched-idx="${activeIdx}"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                              isActiveWatched
+                                ? 'pill-watched-done bg-emerald-50 text-[#16a34a] border-emerald-300/80'
+                                : 'pill-doubt-idle bg-stone-100 text-stone-600 border-stone-200/80 hover:border-emerald-400'
+                            }"
+                          >${isActiveWatched ? 'Watched ✓' : 'Mark Watched'}</button>
+
+                          <a
+                            href="${escapeHtml(activeVideo.watchUrl)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1 text-xs font-semibold text-[#dc2626] hover:text-[#ef4444]"
+                          >
+                            <span>Open on YouTube</span>
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                              <polyline points="15 3 21 3 21 9" />
+                              <line x1="10" y1="14" x2="21" y2="3" />
+                            </svg>
+                          </a>
+                        </div>
                       </div>
 
                       <div class="relative w-full max-w-[340px] aspect-video rounded-xl overflow-hidden border border-stone-200/40 bg-stone-950">
@@ -3317,8 +3586,8 @@
                           </div>
                         `}
                       </div>
-                    </div>
-                  ` : ''}
+                    </div>`;
+                  })() : ''}
 
                   <div class="topic-doubt-panel pt-2.5 pl-0 sm:pl-9">
                     <div class="doubt-box rounded-xl border border-amber-200/90 bg-amber-50/50 p-3 space-y-2.5">
@@ -3355,13 +3624,23 @@
                                 />
                                 <span class="text-xs leading-relaxed min-w-0 flex-1 whitespace-pre-wrap break-words ${d.solved ? 'line-through opacity-55' : ''}" style="overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(d.text)}</span>
                               </label>
-                              <button
-                                type="button"
-                                data-doubt-del-topic="${escapeHtml(topic.id)}"
-                                data-doubt-del-id="${escapeHtml(d.id)}"
-                                aria-label="Delete doubt"
-                                class="shrink-0 text-[11px] font-bold px-1.5 py-0.5 rounded text-stone-400 hover:text-[#dc2626] transition"
-                              >✕</button>
+                              <div class="flex items-center gap-1 shrink-0">
+                                <a
+                                  href="${escapeHtml(getDoubtShareUrl(topic.id, d.id))}"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Share doubt on WhatsApp"
+                                  aria-label="Share doubt on WhatsApp"
+                                  class="text-[11px] font-bold px-1.5 py-0.5 rounded text-[#16a34a] hover:bg-emerald-500/15 transition"
+                                >↗</a>
+                                <button
+                                  type="button"
+                                  data-doubt-del-topic="${escapeHtml(topic.id)}"
+                                  data-doubt-del-id="${escapeHtml(d.id)}"
+                                  aria-label="Delete doubt"
+                                  class="text-[11px] font-bold px-1.5 py-0.5 rounded text-stone-400 hover:text-[#dc2626] transition"
+                                >✕</button>
+                              </div>
                             </div>
                           `).join('')}
                         </div>
@@ -4257,7 +4536,7 @@
     function getStudyVaultLocalBytes() {
       try {
         let total = 0;
-        [STORAGE_KEY, EXTRA_PROGRESS_KEY, DOUBTS_KEY, SETTINGS_KEY, PROFILE_KEY, THEME_KEY].forEach((k) => {
+        [STORAGE_KEY, EXTRA_PROGRESS_KEY, WATCHED_VIDEOS_KEY, IMP_TOPICS_KEY, DOUBTS_KEY, SETTINGS_KEY, PROFILE_KEY, THEME_KEY].forEach((k) => {
           const val = localStorage.getItem(k);
           if (val) total += k.length + val.length;
         });
@@ -4446,6 +4725,12 @@
     });
 
     unitsListEl.addEventListener('click', e => {
+      const impBtn = e.target.closest('[data-imp-toggle]');
+      if (impBtn) { toggleTopicImp(impBtn.dataset.impToggle); return; }
+
+      const watchedBtn = e.target.closest('[data-yt-watched-topic]');
+      if (watchedBtn) { toggleVideoWatched(watchedBtn.dataset.ytWatchedTopic, Number(watchedBtn.dataset.ytWatchedIdx)); return; }
+
       const doubtDel = e.target.closest('[data-doubt-del-id]');
       if (doubtDel) { deleteTopicDoubt(doubtDel.dataset.doubtDelTopic, doubtDel.dataset.doubtDelId); return; }
 
@@ -4508,6 +4793,269 @@
         renderSubjectExtraSection(currentSubject());
       });
     }
+
+    // ==================== FIREBASE GOOGLE LOGIN + CLOUD SYNC ====================
+    const cloudModal = document.getElementById('cloud-modal');
+    const cloudSetupView = document.getElementById('cloud-setup-view');
+    const cloudAuthView = document.getElementById('cloud-auth-view');
+    const cloudSignedOutBox = document.getElementById('cloud-signed-out-box');
+    const cloudSignedInBox = document.getElementById('cloud-signed-in-box');
+    const cloudUserAvatar = document.getElementById('cloud-user-avatar');
+    const cloudUserName = document.getElementById('cloud-user-name');
+    const cloudUserEmail = document.getElementById('cloud-user-email');
+    const cloudSyncStatus = document.getElementById('cloud-sync-status');
+    const cloudError = document.getElementById('cloud-error');
+    const menuCloudLabel = document.getElementById('menu-cloud-label');
+    const menuCloudMeta = document.getElementById('menu-cloud-meta');
+    const menuCloudBadge = document.getElementById('menu-cloud-badge');
+
+    const isFirebaseConfigured = Boolean(
+      FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.authDomain && FIREBASE_CONFIG.projectId
+    );
+    let fbAuth = null;
+    let fbDb = null;
+    let currentCloudUser = null;
+    let fbLoaded = false;
+
+    function updateCloudMenuUI() {
+      if (!isFirebaseConfigured) {
+        if (menuCloudLabel) menuCloudLabel.textContent = 'Google Cloud Sync';
+        if (menuCloudMeta) menuCloudMeta.textContent = 'Add Firebase keys to enable';
+        if (menuCloudBadge) {
+          menuCloudBadge.textContent = 'Setup';
+          menuCloudBadge.className = 'menu-badge-amber text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 shrink-0';
+        }
+        return;
+      }
+      if (currentCloudUser) {
+        if (menuCloudLabel) menuCloudLabel.textContent = currentCloudUser.displayName || 'Google Synced';
+        if (menuCloudMeta) menuCloudMeta.textContent = currentCloudUser.email || 'Cloud backup active';
+        if (menuCloudBadge) {
+          menuCloudBadge.textContent = 'Synced';
+          menuCloudBadge.className = 'menu-badge-green text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#16a34a] shrink-0';
+        }
+      } else {
+        if (menuCloudLabel) menuCloudLabel.textContent = 'Sign in with Google';
+        if (menuCloudMeta) menuCloudMeta.textContent = 'Sync across phone & laptop';
+        if (menuCloudBadge) {
+          menuCloudBadge.textContent = 'Login';
+          menuCloudBadge.className = 'menu-badge-red text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-[#dc2626] shrink-0';
+        }
+      }
+    }
+
+    function buildSyncPayload() {
+      const doneTopicIds = [];
+      const unitOpenMap = {};
+      const activeSubjects = {};
+      state.semesters.forEach(sem => {
+        if (sem.activeSubjectId) activeSubjects[sem.id] = sem.activeSubjectId;
+        (sem.subjects || []).forEach(subj => {
+          (subj.units || []).forEach(unit => {
+            unitOpenMap[unit.id] = Boolean(unit.open);
+            (unit.topics || []).forEach(t => { if (t.done) doneTopicIds.push(t.id); });
+          });
+        });
+      });
+      return {
+        updatedAt: Date.now(),
+        activeSemesterId: state.activeSemesterId,
+        activeSubjects,
+        doneTopicIds,
+        unitOpenMap,
+        extraDoneIds: [...extraProgress.doneExtraIds],
+        watchedVideos: [...watchedState.watchedKeys],
+        lastPlayedByTopic: watchedState.lastPlayedByTopic,
+        impTopicIds: [...impTopicIds],
+        doubts: doubtsByTopic,
+        settings: {
+          theme: currentTheme,
+          compactMode: Boolean(settings.compactMode),
+          defaultSemesterId: settings.defaultSemesterId || 'last',
+          examDate: settings.examDate || '',
+          examLabel: settings.examLabel || ''
+        },
+        profile: studentProfile ? { ...studentProfile } : null
+      };
+    }
+
+    function applyMergedCloudData(cloud) {
+      if (!cloud || typeof cloud !== 'object') return;
+      const doneSet = new Set(Array.isArray(cloud.doneTopicIds) ? cloud.doneTopicIds : []);
+      state.semesters.forEach(sem => {
+        (sem.subjects || []).forEach(subj => {
+          (subj.units || []).forEach(u => {
+            (u.topics || []).forEach(t => { if (doneSet.has(t.id)) t.done = true; });
+          });
+        });
+      });
+      if (Array.isArray(cloud.extraDoneIds)) {
+        cloud.extraDoneIds.forEach(id => { if (typeof id === 'string') extraProgress.doneExtraIds.add(id); });
+      }
+      if (Array.isArray(cloud.watchedVideos)) {
+        cloud.watchedVideos.forEach(k => { if (typeof k === 'string') watchedState.watchedKeys.add(k); });
+      }
+      if (cloud.lastPlayedByTopic && typeof cloud.lastPlayedByTopic === 'object') {
+        watchedState.lastPlayedByTopic = { ...cloud.lastPlayedByTopic, ...watchedState.lastPlayedByTopic };
+      }
+      if (Array.isArray(cloud.impTopicIds)) {
+        cloud.impTopicIds.forEach(id => { if (typeof id === 'string') impTopicIds.add(id); });
+      }
+      if (cloud.doubts && typeof cloud.doubts === 'object') {
+        const cleanCloud = sanitizeDoubtsMap(cloud.doubts);
+        Object.keys(cleanCloud).forEach(tid => {
+          const existing = getTopicDoubts(tid);
+          const ids = new Set(existing.map(d => d.id));
+          cleanCloud[tid].forEach(d => { if (!ids.has(d.id)) existing.push(d); });
+          doubtsByTopic[tid] = existing;
+        });
+      }
+      if (!studentProfile && cloud.profile) {
+        studentProfile = sanitizeProfile(cloud.profile);
+        saveProfile();
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          activeSemesterId: state.activeSemesterId,
+          activeSubjects: buildSyncPayload().activeSubjects,
+          doneTopicIds: buildSyncPayload().doneTopicIds,
+          unitOpenMap: buildSyncPayload().unitOpenMap
+        }));
+        localStorage.setItem(EXTRA_PROGRESS_KEY, JSON.stringify({
+          doneExtraIds: [...extraProgress.doneExtraIds],
+          openExtraSubjects: extraProgress.openExtraSubjects
+        }));
+        localStorage.setItem(WATCHED_VIDEOS_KEY, JSON.stringify({
+          watchedKeys: [...watchedState.watchedKeys],
+          lastPlayedByTopic: watchedState.lastPlayedByTopic
+        }));
+        localStorage.setItem(IMP_TOPICS_KEY, JSON.stringify([...impTopicIds]));
+        localStorage.setItem(DOUBTS_KEY, JSON.stringify(doubtsByTopic));
+      } catch (_) {}
+      render();
+    }
+
+    async function pushToCloudNow() {
+      if (!fbDb || !currentCloudUser) return;
+      try {
+        if (cloudSyncStatus) cloudSyncStatus.textContent = 'Syncing...';
+        await fbDb.collection('users').doc(currentCloudUser.uid).set(buildSyncPayload(), { merge: true });
+        if (cloudSyncStatus) cloudSyncStatus.textContent = `Synced at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      } catch (err) {
+        if (cloudSyncStatus) cloudSyncStatus.textContent = 'Sync failed — check internet / Firestore rules';
+      }
+    }
+
+    async function pullAndMergeCloud() {
+      if (!fbDb || !currentCloudUser) return;
+      try {
+        if (cloudSyncStatus) cloudSyncStatus.textContent = 'Loading cloud backup...';
+        const snap = await fbDb.collection('users').doc(currentCloudUser.uid).get();
+        if (snap.exists) applyMergedCloudData(snap.data());
+        await pushToCloudNow();
+        showToast('Cloud sync complete!');
+      } catch (_) {
+        if (cloudSyncStatus) cloudSyncStatus.textContent = 'Could not load cloud data';
+      }
+    }
+
+    window.__svCloudPush = () => {
+      if (!fbDb || !currentCloudUser) return;
+      if (cloudPushTimer) clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(pushToCloudNow, 1500);
+    };
+
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.body.appendChild(s);
+      });
+    }
+
+    async function ensureFirebaseReady() {
+      if (!isFirebaseConfigured) return false;
+      if (fbLoaded && fbAuth && fbDb) return true;
+      await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+      await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+      await loadScriptOnce('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
+      if (!window.firebase.apps.length) window.firebase.initializeApp(FIREBASE_CONFIG);
+      fbAuth = window.firebase.auth();
+      fbDb = window.firebase.firestore();
+      fbLoaded = true;
+      fbAuth.onAuthStateChanged(user => {
+        currentCloudUser = user || null;
+        if (user && !studentProfile) {
+          studentProfile = sanitizeProfile({
+            name: user.displayName || 'Student',
+            branch: 'EEE',
+            semesterId: state.activeSemesterId,
+            color: 'red'
+          });
+          saveProfile();
+          renderProfileUI();
+        }
+        updateCloudMenuUI();
+        renderCloudModalState();
+        if (user) pullAndMergeCloud();
+      });
+      return true;
+    }
+
+    function renderCloudModalState() {
+      if (!cloudModal) return;
+      if (cloudError) cloudError.classList.add('hidden');
+      if (!isFirebaseConfigured) {
+        if (cloudSetupView) cloudSetupView.classList.remove('hidden');
+        if (cloudAuthView) cloudAuthView.classList.add('hidden');
+        return;
+      }
+      if (cloudSetupView) cloudSetupView.classList.add('hidden');
+      if (cloudAuthView) cloudAuthView.classList.remove('hidden');
+      if (currentCloudUser) {
+        if (cloudSignedOutBox) cloudSignedOutBox.classList.add('hidden');
+        if (cloudSignedInBox) cloudSignedInBox.classList.remove('hidden');
+        if (cloudUserName) cloudUserName.textContent = currentCloudUser.displayName || 'Student';
+        if (cloudUserEmail) cloudUserEmail.textContent = currentCloudUser.email || '';
+        renderAvatarEl(cloudUserAvatar, currentCloudUser.photoURL || '', getInitials(currentCloudUser.displayName || 'G'), PROFILE_GRADIENTS.red);
+      } else {
+        if (cloudSignedOutBox) cloudSignedOutBox.classList.remove('hidden');
+        if (cloudSignedInBox) cloudSignedInBox.classList.add('hidden');
+      }
+    }
+
+    function openCloudModal() {
+      closeMoreMenu();
+      renderCloudModalState();
+      if (cloudModal) cloudModal.classList.remove('hidden');
+      if (isFirebaseConfigured) ensureFirebaseReady().catch(() => {});
+    }
+    function closeCloudModal() { if (cloudModal) cloudModal.classList.add('hidden'); }
+
+    document.getElementById('menu-cloud-btn').addEventListener('click', openCloudModal);
+    document.getElementById('cloud-modal-close').addEventListener('click', closeCloudModal);
+    document.getElementById('cloud-modal-ok').addEventListener('click', closeCloudModal);
+    if (cloudModal) cloudModal.addEventListener('click', (e) => { if (e.target === cloudModal) closeCloudModal(); });
+    document.getElementById('cloud-signin-btn').addEventListener('click', async () => {
+      try {
+        await ensureFirebaseReady();
+        const provider = new window.firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+      } catch (err) {
+        if (cloudError) {
+          cloudError.textContent = err && err.message ? err.message : 'Google Sign-In failed.';
+          cloudError.classList.remove('hidden');
+        }
+      }
+    });
+    document.getElementById('cloud-sync-now-btn').addEventListener('click', pullAndMergeCloud);
+    document.getElementById('cloud-signout-btn').addEventListener('click', async () => {
+      try { if (fbAuth) await fbAuth.signOut(); showToast('Signed out (local data safe hai)'); } catch (_) {}
+    });
+    updateCloudMenuUI();
+    if (isFirebaseConfigured) ensureFirebaseReady().catch(() => {});
 
     // ==================== PWA INSTALL + SERVICE WORKER ====================
     let deferredInstallPrompt = null;
