@@ -814,6 +814,23 @@
                 >
               </button>
 
+              <button
+                id="menu-phone-alerts-btn"
+                type="button"
+                role="menuitem"
+                class="menu-item w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs font-semibold hover:bg-stone-100/80 transition text-left"
+              >
+                <span class="inline-flex items-center gap-2.5">
+                  <span aria-hidden="true">🔔</span>
+                  <span>Phone Alerts</span>
+                </span>
+                <span
+                  id="menu-phone-alerts-badge"
+                  class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 ui-pill-idle"
+                  >Off</span
+                >
+              </button>
+
               <div
                 class="menu-divider my-1.5 border-t border-stone-200/70"
               ></div>
@@ -2287,6 +2304,7 @@
       // =========================================================================
       const ADMIN_EMAILS = ["gautam4869@gmail.com"];
       const NOTIF_SEEN_KEY = "studyvault_notif_seen_v1";
+      const ALERTS_PREF_KEY = "studyvault_alerts_enabled_v1";
 
       const FIREBASE_CONFIG = {
         apiKey: "AIzaSyB2OU8ekxMMfvmA7hi-9eL8Tqt8T0_tq10",
@@ -8267,8 +8285,23 @@
         }
       }
 
+      function arePhoneAlertsEnabledByUser() {
+        try {
+          return localStorage.getItem(ALERTS_PREF_KEY) !== "0";
+        } catch (_) {
+          return true;
+        }
+      }
+
+      function setPhoneAlertsEnabledByUser(on) {
+        try {
+          localStorage.setItem(ALERTS_PREF_KEY, on ? "1" : "0");
+        } catch (_) {}
+      }
+
       function fireOsNotification(title, body, url) {
         try {
+          if (!arePhoneAlertsEnabledByUser()) return;
           if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
           const opts = {
             body: body || "",
@@ -8289,13 +8322,32 @@
       }
 
       function syncAlertPermissionBtn() {
+        const menuAlertsBtn = document.getElementById("menu-phone-alerts-btn");
+        const menuAlertsBadge = document.getElementById("menu-phone-alerts-badge");
+        const userEnabled = arePhoneAlertsEnabledByUser();
+        const supported = typeof Notification !== "undefined";
+
+        if (menuAlertsBtn) menuAlertsBtn.classList.toggle("hidden", !supported);
+        if (menuAlertsBadge && supported) {
+          if (Notification.permission === "granted" && userEnabled) {
+            menuAlertsBadge.textContent = "ON";
+            menuAlertsBadge.className = "menu-badge-green text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#16a34a]";
+          } else if (Notification.permission === "denied") {
+            menuAlertsBadge.textContent = "Blocked";
+            menuAlertsBadge.className = "menu-badge-amber text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700";
+          } else {
+            menuAlertsBadge.textContent = "OFF";
+            menuAlertsBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 ui-pill-idle";
+          }
+        }
+
         if (!notifEnableAlertsBtn) return;
-        if (typeof Notification === "undefined") {
+        if (!supported) {
           notifEnableAlertsBtn.classList.add("hidden");
           return;
         }
         notifEnableAlertsBtn.classList.remove("hidden");
-        if (Notification.permission === "granted") {
+        if (Notification.permission === "granted" && userEnabled) {
           notifEnableAlertsBtn.textContent = "🔔 Phone Alerts ON";
           notifEnableAlertsBtn.className =
             "px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-emerald-300/80 bg-emerald-50 text-[#16a34a] pill-watched-done transition";
@@ -8308,6 +8360,35 @@
           notifEnableAlertsBtn.className =
             "px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-stone-200/80 ui-pill-idle bg-stone-100 text-stone-700 hover:bg-stone-200 transition";
         }
+      }
+
+      async function handleTogglePhoneAlerts() {
+        if (typeof Notification === "undefined") {
+          showToast("Is browser mein Phone Alerts supported nahi hain");
+          return;
+        }
+        if (Notification.permission === "denied") {
+          showToast("Browser settings → Notifications → Allow karein");
+          syncAlertPermissionBtn();
+          return;
+        }
+        if (Notification.permission === "granted") {
+          const nextOn = !arePhoneAlertsEnabledByUser();
+          setPhoneAlertsEnabledByUser(nextOn);
+          syncAlertPermissionBtn();
+          showToast(nextOn ? "Phone Alerts ON 🔔" : "Phone Alerts OFF (ticker dikhta rahega)");
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            setPhoneAlertsEnabledByUser(true);
+            showToast("Phone Alerts ON! 🔔");
+          } else {
+            showToast("Alerts allow nahi hue");
+          }
+          syncAlertPermissionBtn();
+        } catch (_) {}
       }
 
       function renderNotificationsUI() {
@@ -8473,16 +8554,13 @@
       if (notifModal) notifModal.addEventListener("click", (e) => { if (e.target === notifModal) closeNotifModal(); });
       if (notifMarkReadBtn) notifMarkReadBtn.addEventListener("click", markAllNotificationsRead);
       if (notifEnableAlertsBtn) {
-        notifEnableAlertsBtn.addEventListener("click", async () => {
-          if (typeof Notification === "undefined") {
-            showToast("Browser notifications supported nahi hain");
-            return;
-          }
-          try {
-            const perm = await Notification.requestPermission();
-            syncAlertPermissionBtn();
-            showToast(perm === "granted" ? "Phone/Browser Alerts ON!" : "Alerts allow nahi hue");
-          } catch (_) {}
+        notifEnableAlertsBtn.addEventListener("click", handleTogglePhoneAlerts);
+      }
+      const menuPhoneAlertsBtn = document.getElementById("menu-phone-alerts-btn");
+      if (menuPhoneAlertsBtn) {
+        menuPhoneAlertsBtn.addEventListener("click", () => {
+          closeMoreMenu();
+          handleTogglePhoneAlerts();
         });
       }
       if (notifAdminForm) {
