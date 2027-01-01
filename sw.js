@@ -1,4 +1,4 @@
-const CACHE_NAME = 'btechhub-pwa-v4';
+const CACHE_NAME = 'btechhub-pwa-v5';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -67,6 +67,19 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       });
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((winClients) => {
+      for (const client of winClients) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
     })
   );
 });
