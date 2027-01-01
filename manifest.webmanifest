@@ -1,7 +1,7 @@
 {
-  "name": "StudyVault — B.Tech Syllabus Hub",
-  "short_name": "StudyVault",
-  "description": "B.Tech all-semester syllabus tracker with code-locked YouTube lectures, Notes, and PYQs.",
+  "name": "BtechHub — B.Tech Syllabus Hub",
+  "short_name": "BtechHub",
+  "description": "B.Tech all-semester syllabus tracker with code-locked YouTube lectures, Notes, PYQs, and Doubts.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -19,7 +19,7 @@
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icon.svg",

@@ -1,4 +1,4 @@
-name: Build StudyVault Android APK
+name: Build BtechHub Android APK
 
 on:
   workflow_dispatch:
@@ -51,7 +51,7 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
-      - name: Generate StudyVault launcher icons
+      - name: Generate BtechHub launcher icons
         run: python3 generate_icons.py
 
       - name: Sync Capacitor config & offline fallback
@@ -63,12 +63,12 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Prepare StudyVault.apk
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk StudyVault.apk
+      - name: Prepare BtechHub.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk BtechHub.apk
 
-      - name: Upload StudyVault.apk artifact
+      - name: Upload BtechHub.apk artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StudyVault-APK
-          path: android-wrapper/StudyVault.apk
+          name: BtechHub-APK
+          path: android-wrapper/BtechHub.apk
           retention-days: 90
