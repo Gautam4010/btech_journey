@@ -443,7 +443,66 @@
     </style>
   </head>
   <body class="min-h-screen py-5 px-3 sm:py-8 sm:px-6">
-    <div class="max-w-[1060px] mx-auto space-y-4">
+    <!-- Google Login Gate Modal (Home stays public; opens when accessing any subject/tracker) -->
+    <div
+      id="auth-gate"
+      class="hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+    >
+      <div class="relative w-full max-w-md rounded-3xl bg-[#12161f]/95 backdrop-blur-xl border border-white/10 p-7 sm:p-9 text-white shadow-[0_28px_80px_rgba(0,0,0,0.6)] space-y-6 text-center">
+        <button
+          id="auth-gate-close-btn"
+          type="button"
+          aria-label="Close login prompt"
+          class="absolute top-4 right-4 w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-stone-300 flex items-center justify-center text-sm font-bold transition cursor-pointer"
+        >✕</button>
+
+        <div class="space-y-3">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-[#ef4444] to-[#991b1b] border border-white/20 flex items-center justify-center text-2xl font-extrabold shadow-lg shadow-red-950/50">
+            BH
+          </div>
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">BtechHub</h1>
+            <p class="text-xs sm:text-sm text-stone-300 mt-1.5 leading-relaxed">
+              B.Tech All-Semester Syllabus, YouTube Lectures, Notes, PYQs &amp; Doubts — sab ek jagah.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-stone-200">
+          <span class="px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/10">✓ Cloud Progress Sync</span>
+          <span class="px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/10">✓ Notes &amp; PYQs</span>
+          <span class="px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/10">✓ Doubts &amp; Timestamps</span>
+        </div>
+
+        <div class="space-y-3 pt-1">
+          <button
+            id="auth-gate-signin-btn"
+            type="button"
+            class="w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-stone-100 text-stone-900 text-sm font-bold transition shadow-lg flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46c-.28 1.5-1.12 2.77-2.39 3.62v3.01h3.87c2.26-2.08 3.58-5.15 3.58-8.84z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3.01c-1.07.72-2.44 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.11C3.24 21.3 7.31 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.27 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.27V6.62H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4-3.11z"/>
+              <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.24 2.7 1.27 6.62l4 3.11c.95-2.85 3.6-4.96 6.73-4.96z"/>
+            </svg>
+            <span id="auth-gate-btn-label">Continue with Google</span>
+          </button>
+
+          <p id="auth-gate-status" class="text-[11px] text-stone-400">
+            Subject syllabus access karne ke liye Google account se login karein.
+          </p>
+
+          <p id="auth-gate-error" class="hidden text-[11px] font-semibold text-red-300 bg-red-500/15 border border-red-500/30 rounded-xl px-3 py-2 text-left leading-relaxed"></p>
+        </div>
+
+        <div class="pt-3 border-t border-white/10 text-[11px] text-stone-400">
+          Built by <span class="text-stone-200 font-semibold">Gautam Kumar Mahto</span> · B.Tech EEE
+        </div>
+      </div>
+    </div>
+
+    <div id="app-shell" class="max-w-[1060px] mx-auto space-y-4">
       <!-- Top navigation bar + semester switcher + login + menu -->
       <nav class="flex flex-wrap items-center justify-between gap-2.5 px-1">
         <button
@@ -1852,7 +1911,7 @@
             >
               Create Student Profile
             </h3>
-            <p class="text-xs ui-muted text-stone-500 mt-0.5">
+            <p id="profile-modal-subtitle" class="text-xs ui-muted text-stone-500 mt-0.5">
               Aapke device pe locally save hota hai (no login needed)
             </p>
           </div>
@@ -4297,12 +4356,35 @@
       }
 
       function setView(view) {
+        if (view === "tracker") {
+          const allowed = requireLoginForAccess(() => {
+            currentView = "tracker";
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }, "Syllabus tracker access karne ke liye Google se login karein.");
+          if (!allowed) return;
+        }
         currentView = view === "tracker" ? "tracker" : "home";
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
       function switchSubject(subjId, openTracker = false) {
+        if (openTracker) {
+          const sem = currentSemester();
+          const subj = sem.subjects.find((s) => s.id === subjId);
+          const subjLabel = subj ? subj.name : "this subject";
+          const allowed = requireLoginForAccess(() => {
+            const curSem = currentSemester();
+            curSem.activeSubjectId = subjId;
+            extraFilterMode = "all";
+            currentView = "tracker";
+            saveState();
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }, `"${subjLabel}" access karne ke liye Google se login karein.`);
+          if (!allowed) return;
+        }
         const sem = currentSemester();
         sem.activeSubjectId = subjId;
         extraFilterMode = "all";
@@ -4644,28 +4726,29 @@
       }
 
       function continueFromNextTopic() {
-        const sem = currentSemester();
-        const next = findNextUnchecked(sem);
-        currentView = "tracker";
-        if (!next) {
-          render();
-          return;
-        }
-        sem.activeSubjectId = next.subj.id;
-        if (filterMode === "completed") filterMode = "all";
-        next.unit.open = true;
-        saveState();
-        render();
-
-        requestAnimationFrame(() => {
-          const row = document.getElementById(`topic-${next.topic.id}`);
-          if (row) {
-            row.scrollIntoView({ behavior: "smooth", block: "center" });
-            row.classList.remove("row-flash");
-            void row.offsetWidth;
-            row.classList.add("row-flash");
+        const allowed = requireLoginForAccess(() => {
+          const sem = currentSemester();
+          const next = findNextUnchecked(sem);
+          currentView = "tracker";
+          if (next) {
+            sem.activeSubjectId = next.subj.id;
+            next.unit.open = true;
+            saveState();
+            render();
+            requestAnimationFrame(() => {
+              const row = document.getElementById(`topic-${next.topic.id}`);
+              if (row) {
+                row.scrollIntoView({ behavior: "smooth", block: "center" });
+                row.classList.remove("row-flash");
+                void row.offsetWidth;
+                row.classList.add("row-flash");
+              }
+            });
+          } else {
+            render();
           }
-        });
+        }, "Padhai continue karne ke liye Google se login karein.");
+        if (!allowed) return;
       }
 
       function escapeHtml(text) {
@@ -4880,24 +4963,37 @@
         state.activeSemesterId = sem.id;
         if (subjId && sem.subjects.some((s) => s.id === subjId)) {
           sem.activeSubjectId = subjId;
-          currentView = "tracker";
-          if (topicId) {
-            const subj = sem.subjects.find((s) => s.id === subjId);
-            for (const unit of subj.units || []) {
-              if ((unit.topics || []).some((t) => t.id === topicId)) {
-                unit.open = true;
-                requestAnimationFrame(() => {
-                  const row = document.getElementById(`topic-${topicId}`);
-                  if (row) {
-                    row.scrollIntoView({ behavior: "smooth", block: "center" });
-                    row.classList.remove("row-flash");
-                    void row.offsetWidth;
-                    row.classList.add("row-flash");
-                  }
-                });
-                break;
+          const runJump = () => {
+            sem.activeSubjectId = subjId;
+            currentView = "tracker";
+            if (topicId) {
+              const subj = sem.subjects.find((s) => s.id === subjId);
+              for (const unit of subj.units || []) {
+                if ((unit.topics || []).some((t) => t.id === topicId)) {
+                  unit.open = true;
+                  requestAnimationFrame(() => {
+                    const row = document.getElementById(`topic-${topicId}`);
+                    if (row) {
+                      row.scrollIntoView({ behavior: "smooth", block: "center" });
+                      row.classList.remove("row-flash");
+                      void row.offsetWidth;
+                      row.classList.add("row-flash");
+                    }
+                  });
+                  break;
+                }
               }
             }
+            render();
+          };
+          if (isFirebaseConfigured && !currentCloudUser) {
+            currentView = "home";
+            requireLoginForAccess(
+              runJump,
+              "Is shared subject ko kholne ke liye Google se login karein.",
+            );
+          } else {
+            runJump();
           }
         } else {
           currentView = "home";
@@ -6614,11 +6710,18 @@
 
       function sanitizeAvatarDataUrl(val) {
         if (typeof val !== "string") return "";
-        if (val.length > 120000) return "";
+        const clean = val.trim();
+        if (!clean) return "";
         if (
-          /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val)
-        )
-          return val;
+          clean.length <= 120000 &&
+          /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(clean)
+        ) {
+          return clean;
+        }
+        // Allow HTTPS Google profile photo URLs (lh3.googleusercontent.com etc.)
+        if (/^https:\/\/[a-zA-Z0-9.-]+\/\S{1,400}$/.test(clean)) {
+          return clean;
+        }
         return "";
       }
 
@@ -6662,6 +6765,7 @@
           const img = document.createElement("img");
           img.src = avatarUrl;
           img.alt = "Profile photo";
+          img.referrerPolicy = "no-referrer";
           img.className = "w-full h-full object-cover";
           el.appendChild(img);
         } else {
@@ -6688,6 +6792,8 @@
             localStorage.removeItem(PROFILE_KEY);
           }
         } catch (_) {}
+        if (typeof updateCloudMenuUI === "function") updateCloudMenuUI();
+        scheduleCloudPush();
       }
 
       function getInitials(name) {
@@ -6837,6 +6943,12 @@
         closeMoreMenu();
         populateProfileSemSelect();
         if (profileError) profileError.classList.add("hidden");
+        const profileSubEl = document.getElementById("profile-modal-subtitle");
+        if (profileSubEl) {
+          profileSubEl.textContent = currentCloudUser
+            ? `Synced with Google (${currentCloudUser.email || "Connected"})`
+            : "Aapke device pe locally save hota hai (no login needed)";
+        }
         if (studentProfile) {
           draftProfileColor = studentProfile.color || "red";
           draftProfileAvatar = studentProfile.avatar || "";
@@ -7166,11 +7278,15 @@
         .addEventListener("click", (e) => {
           const btn = e.target.closest("[data-gs-sem]");
           if (!btn) return;
-          jumpToSearchResult(
+          const args = [
             btn.dataset.gsSem,
             btn.dataset.gsSubj,
             btn.dataset.gsUnit,
             btn.dataset.gsTopic,
+          ];
+          requireLoginForAccess(
+            () => jumpToSearchResult(...args),
+            "Search result kholne ke liye Google se login karein.",
           );
         });
 
@@ -7183,6 +7299,7 @@
           closeAboutModal();
           closeShareModal();
           closeInstallHelp();
+          closeAuthGate();
         }
       });
 
@@ -7443,7 +7560,75 @@
       let currentCloudUser = null;
       let fbLoaded = false;
 
+      let pendingAfterLoginAction = null;
+
+      function closeAuthGate() {
+        const gateEl = document.getElementById("auth-gate");
+        if (gateEl) gateEl.classList.add("hidden");
+      }
+
+      function requireLoginForAccess(actionFn, promptText) {
+        if (
+          typeof isFirebaseConfigured === "undefined" ||
+          !isFirebaseConfigured ||
+          currentCloudUser
+        ) {
+          if (typeof actionFn === "function") actionFn();
+          return true;
+        }
+        pendingAfterLoginAction =
+          typeof actionFn === "function" ? actionFn : null;
+        const gateEl = document.getElementById("auth-gate");
+        const statusEl = document.getElementById("auth-gate-status");
+        const errEl = document.getElementById("auth-gate-error");
+        if (errEl) errEl.classList.add("hidden");
+        if (statusEl) {
+          statusEl.textContent =
+            promptText ||
+            "Subject syllabus access karne ke liye Google se login karein.";
+        }
+        if (gateEl) gateEl.classList.remove("hidden");
+        return false;
+      }
+
+      function syncAuthGate() {
+        const gateEl = document.getElementById("auth-gate");
+        const shellEl = document.getElementById("app-shell");
+        // Home page stays always visible! Only hide auth gate when logged in.
+        if (shellEl) shellEl.classList.remove("hidden");
+        if (currentCloudUser && gateEl) gateEl.classList.add("hidden");
+        // If user logs out while inside Tracker, return cleanly to Home view
+        if (
+          typeof isFirebaseConfigured !== "undefined" &&
+          isFirebaseConfigured &&
+          !currentCloudUser &&
+          typeof currentView !== "undefined" &&
+          currentView === "tracker"
+        ) {
+          currentView = "home";
+          if (typeof render === "function") render();
+        }
+      }
+
+      function formatAuthErrorMessage(err) {
+        const code = err && err.code ? err.code : "";
+        if (code === "auth/operation-not-supported-in-this-environment") {
+          return "file:// pe Google Login nahi chalta — Live Server (http://localhost:5500) ya live GitHub Pages URL pe kholein.";
+        }
+        if (code === "auth/unauthorized-domain") {
+          return "Firebase Console → Authentication → Settings → Authorized domains mein is domain (e.g. 127.0.0.1 ya gautam4010.github.io) ko add karein.";
+        }
+        if (code === "auth/popup-blocked") {
+          return "Browser ne popup block kar diya — popup allow karein aur dubara tap karein.";
+        }
+        if (code === "auth/popup-closed-by-user") {
+          return "Login window band ho gayi — access karne ke liye dubara Google login karein.";
+        }
+        return err && err.message ? err.message : "Google Sign-In failed. Internet check karein aur dubara try karein.";
+      }
+
       function updateCloudMenuUI() {
+        syncAuthGate();
         const navAuthBtn = document.getElementById("nav-auth-btn");
         const navAuthAvatar = document.getElementById("nav-auth-avatar");
         const navAuthLabel = document.getElementById("nav-auth-label");
@@ -7453,14 +7638,17 @@
 
         if (navAuthBtn && navAuthLabel && navAuthAvatar) {
           if (currentCloudUser) {
-            const firstName = (currentCloudUser.displayName || "Account").split(/\s+/)[0];
+            const displayName = (studentProfile && studentProfile.name) || currentCloudUser.displayName || "Account";
+            const displayAvatar = (studentProfile && studentProfile.avatar) || currentCloudUser.photoURL || "";
+            const grad = (studentProfile && PROFILE_GRADIENTS[studentProfile.color]) || PROFILE_GRADIENTS.red;
+            const firstName = displayName.split(/\s+/)[0];
             navAuthLabel.textContent = firstName;
             navAuthAvatar.classList.remove("hidden");
             renderAvatarEl(
               navAuthAvatar,
-              currentCloudUser.photoURL || "",
-              getInitials(currentCloudUser.displayName || "G"),
-              PROFILE_GRADIENTS.red
+              displayAvatar,
+              getInitials(displayName),
+              grad
             );
             navAuthBtn.className = "ui-input inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/90 hover:bg-white border border-stone-300/80 text-stone-800 text-xs font-semibold transition cursor-pointer shrink-0";
           } else {
@@ -7699,19 +7887,32 @@
         fbLoaded = true;
         fbAuth.onAuthStateChanged((user) => {
           currentCloudUser = user || null;
-          if (user && !studentProfile) {
-            studentProfile = sanitizeProfile({
-              name: user.displayName || "Student",
-              branch: "EEE",
-              semesterId: state.activeSemesterId,
-              color: "red",
-            });
-            saveProfile();
+          if (user) {
+            if (!studentProfile) {
+              studentProfile = sanitizeProfile({
+                name: user.displayName || "Student",
+                branch: "EEE",
+                semesterId: state.activeSemesterId,
+                color: "red",
+                avatar: user.photoURL || "",
+              });
+              saveProfile();
+            } else if (!studentProfile.avatar && user.photoURL) {
+              studentProfile.avatar = sanitizeAvatarDataUrl(user.photoURL);
+              saveProfile();
+            }
             renderProfileUI();
           }
           updateCloudMenuUI();
           renderCloudModalState();
-          if (user) pullAndMergeCloud();
+          if (user) {
+            pullAndMergeCloud();
+            if (typeof pendingAfterLoginAction === "function") {
+              const fn = pendingAfterLoginAction;
+              pendingAfterLoginAction = null;
+              fn();
+            }
+          }
         });
         return true;
       }
@@ -7731,14 +7932,23 @@
           if (cloudSignedInBox) cloudSignedInBox.classList.remove("hidden");
           if (cloudUserName)
             cloudUserName.textContent =
-              currentCloudUser.displayName || "Student";
+              (studentProfile && studentProfile.name) ||
+              currentCloudUser.displayName ||
+              "Student";
           if (cloudUserEmail)
             cloudUserEmail.textContent = currentCloudUser.email || "";
           renderAvatarEl(
             cloudUserAvatar,
-            currentCloudUser.photoURL || "",
-            getInitials(currentCloudUser.displayName || "G"),
-            PROFILE_GRADIENTS.red,
+            (studentProfile && studentProfile.avatar) ||
+              currentCloudUser.photoURL ||
+              "",
+            getInitials(
+              (studentProfile && studentProfile.name) ||
+                currentCloudUser.displayName ||
+                "G",
+            ),
+            (studentProfile && PROFILE_GRADIENTS[studentProfile.color]) ||
+              PROFILE_GRADIENTS.red,
           );
         } else {
           if (cloudSignedOutBox) cloudSignedOutBox.classList.remove("hidden");
@@ -7781,28 +7991,46 @@
         cloudModal.addEventListener("click", (e) => {
           if (e.target === cloudModal) closeCloudModal();
         });
+      async function triggerGoogleSignIn(errTargetEl, btnLabelEl) {
+        if (errTargetEl) errTargetEl.classList.add("hidden");
+        const prevText = btnLabelEl ? btnLabelEl.textContent : "";
+        if (btnLabelEl) btnLabelEl.textContent = "Opening Google...";
+        try {
+          await ensureFirebaseReady();
+          const provider = new window.firebase.auth.GoogleAuthProvider();
+          await fbAuth.signInWithPopup(provider);
+        } catch (err) {
+          if (errTargetEl) {
+            errTargetEl.textContent = formatAuthErrorMessage(err);
+            errTargetEl.classList.remove("hidden");
+          }
+        } finally {
+          if (btnLabelEl && prevText) btnLabelEl.textContent = prevText;
+        }
+      }
+
+      const authGateSignInBtn = document.getElementById("auth-gate-signin-btn");
+      const authGateError = document.getElementById("auth-gate-error");
+      const authGateBtnLabel = document.getElementById("auth-gate-btn-label");
+      const authGateStatus = document.getElementById("auth-gate-status");
+      const authGateEl = document.getElementById("auth-gate");
+      const authGateCloseBtn = document.getElementById("auth-gate-close-btn");
+      if (authGateCloseBtn) authGateCloseBtn.addEventListener("click", closeAuthGate);
+      if (authGateEl) {
+        authGateEl.addEventListener("click", (e) => {
+          if (e.target === authGateEl) closeAuthGate();
+        });
+      }
+      if (authGateSignInBtn) {
+        authGateSignInBtn.addEventListener("click", () => {
+          triggerGoogleSignIn(authGateError, authGateBtnLabel);
+        });
+      }
+
       document
         .getElementById("cloud-signin-btn")
-        .addEventListener("click", async () => {
-          try {
-            await ensureFirebaseReady();
-            const provider = new window.firebase.auth.GoogleAuthProvider();
-            await fbAuth.signInWithPopup(provider);
-          } catch (err) {
-            if (cloudError) {
-              const code = err && err.code ? err.code : "";
-              let msg = err && err.message ? err.message : "Google Sign-In failed.";
-              if (code === "auth/operation-not-supported-in-this-environment") {
-                msg = "file:// pe Google Login nahi chalta — Live Server (localhost:5500) ya live GitHub Pages URL pe kholein.";
-              } else if (code === "auth/unauthorized-domain") {
-                msg = "Firebase Console → Authentication → Settings → Authorized domains mein is domain ko add karein.";
-              } else if (code === "auth/popup-blocked") {
-                msg = "Browser ne popup block kar diya — popup allow karein ya dubara try karein.";
-              }
-              cloudError.textContent = msg;
-              cloudError.classList.remove("hidden");
-            }
-          }
+        .addEventListener("click", () => {
+          triggerGoogleSignIn(cloudError, null);
         });
       document
         .getElementById("cloud-sync-now-btn")
@@ -7816,7 +8044,9 @@
           } catch (_) {}
         });
       updateCloudMenuUI();
-      if (isFirebaseConfigured) ensureFirebaseReady().catch(() => {});
+      if (isFirebaseConfigured) {
+        ensureFirebaseReady().catch(() => {});
+      }
 
       // ==================== PWA INSTALL + SERVICE WORKER ====================
       let deferredInstallPrompt = null;
